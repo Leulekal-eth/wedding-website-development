@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowDown, ArrowRight, CalendarDays, MapPin, Music2, Volume2, VolumeX } from 'lucide-react'
+import { ArrowDown, ArrowRight, CalendarDays, MapPin, Music2, VolumeX } from 'lucide-react'
 
 const images = {
   crowns:
@@ -14,7 +14,6 @@ const images = {
 
 export function WeddingInvitation() {
   const [entered, setEntered] = useState(false)
-  const [soundEnabled, setSoundEnabled] = useState(false)
 
   return (
     <main className="invitation-shell">
@@ -43,18 +42,12 @@ export function WeddingInvitation() {
             <p className="welcome-footnote">You are warmly invited to share in our joy</p>
           </div>
           <div className="welcome-audio" aria-live="polite">
-            <button
-              className="audio-toggle"
-              type="button"
-              aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
-              onClick={() => setSoundEnabled((enabled) => !enabled)}
-              title="Mezmur recording will be added after an approved audio file is provided"
-            >
-              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-              <span>{soundEnabled ? 'Sound on' : 'Sound off'}</span>
+            <button className="audio-toggle" type="button" disabled aria-label="Mezmur audio is not available yet">
+              <VolumeX size={16} />
+              <span>Mezmur coming soon</span>
             </button>
             <span className="audio-note">
-              <Music2 size={13} aria-hidden="true" /> Mezmur will be added
+              <Music2 size={13} aria-hidden="true" /> Audio will be enabled when a recording is provided
             </span>
           </div>
         </section>
@@ -70,15 +63,9 @@ export function WeddingInvitation() {
               <a href="#details">Details</a>
               <a href="#rsvp">RSVP</a>
             </nav>
-            <button
-              className="header-audio"
-              type="button"
-              aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
-              title="Mezmur recording will be added after an approved audio file is provided"
-              onClick={() => setSoundEnabled((enabled) => !enabled)}
-            >
-              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-              <span>{soundEnabled ? 'Sound on' : 'Sound off'}</span>
+            <button className="header-audio" type="button" disabled aria-label="Mezmur audio is not available yet">
+              <VolumeX size={16} />
+              <span>Mezmur coming soon</span>
             </button>
           </header>
 
@@ -151,6 +138,17 @@ export function WeddingInvitation() {
             <h2 id="rsvp-title">Kindly reply</h2>
             <p>We look forward to celebrating together. RSVP details will be available soon.</p>
             <span className="rsvp-preview-label">Invitation preview · replies are not being collected yet</span>
+          </section>
+
+          <section className="media-section" aria-labelledby="media-title">
+            <p className="eyebrow">A keepsake of the day</p>
+            <h2 id="media-title">Share your memories</h2>
+            <p className="media-copy">Kindly select only your finest photographs and video recordings for the couple&apos;s wedding collection.</p>
+            <div className="media-guidelines">
+              <strong>Before submitting</strong>
+              <p>Please ensure that each photograph or video is of the highest quality and does not exceed 40 MB. Upload instructions will be shared once the private submission experience is ready.</p>
+            </div>
+            <span className="media-preview-label">Photo &amp; video uploads · coming soon</span>
           </section>
 
           <footer className="site-footer">

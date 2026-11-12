@@ -121,6 +121,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .rsvp-section h2 { margin: 12px 0; }
 .rsvp-section > p:not(.eyebrow) { max-width: 430px; margin: 0; color: var(--muted-ink); font: 400 15px/1.75 var(--font-serif); }
 .rsvp-preview-label { margin-top: 24px; padding: 9px 12px; border: 1px solid #d9cfbd; color: #71675b; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+.media-section { display: flex; flex-direction: column; align-items: center; padding: 82px 24px 88px; background: #efe9dd; text-align: center; }
+.media-section h2 { margin: 15px 0 12px; font: 400 clamp(32px, 4vw, 45px)/1.1 var(--font-serif); letter-spacing: -.03em; }
+.media-copy { max-width: 470px; margin: 0; color: var(--muted-ink); font: 400 15px/1.8 var(--font-serif); }
+.media-guidelines { max-width: 590px; margin-top: 27px; padding: 20px 24px; border: 1px solid #d7c8aa; background: rgba(248, 245, 239, .72); text-align: left; }
+.media-guidelines strong { color: #71572f; font-size: 9px; letter-spacing: .17em; text-transform: uppercase; }
+.media-guidelines p { margin: 9px 0 0; color: #62584d; font: 400 13px/1.8 var(--font-serif); }
+.media-preview-label { margin-top: 20px; color: #71675b; font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
+.audio-toggle:disabled, .header-audio:disabled { cursor: not-allowed; opacity: .78; }
 .site-footer { display: flex; min-height: 150px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; background: #35191f; color: #efe2cb; text-align: center; }
 .footer-monogram { font: 400 22px var(--font-serif); letter-spacing: .14em; }
 .footer-monogram span { color: var(--gold); font-style: italic; }
@@ -139,7 +147,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .welcome-image { background-position: 55% center; }
   .welcome-title { font-size: clamp(32px, 9vw, 43px); }
   .welcome-audio { right: 17px; bottom: 14px; }
-  .audio-note { font-size: 9px; }
+  .audio-note { display: none; }
   .site-header { min-height: 70px; gap: 12px; padding: 12px 16px; }
   .wordmark-mark { font-size: 20px; }
   .wordmark-label { font-size: 7px; }
@@ -147,6 +155,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .site-nav a { font-size: 8px; letter-spacing: .08em; }
   .site-nav a:nth-child(2) { display: none; }
   .header-audio { gap: 6px; padding: 8px; font-size: 8px; }
+  .header-audio span { display: none; }
   .hero { min-height: 790px; min-height: 100svh; }
   .hero-photo { background-position: 54% center; }
   .hero-shade { background: linear-gradient(90deg, rgba(25, 12, 15, .76), rgba(25, 12, 15, .38)), linear-gradient(0deg, rgba(25, 12, 15, .58), transparent 40%); }
