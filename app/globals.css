@@ -56,7 +56,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .ornament-line-bottom { margin: 25px 0 23px; }
 .welcome-names { display: grid; gap: 8px; margin: 0; color: #f7ead1; font: 400 clamp(16px, 2.4vw, 19px)/1.5 var(--font-serif); }
 .welcome-names span { color: var(--gold); font: italic 18px var(--font-serif); }
+.welcome-amharic { margin: 10px 0 0; color: #f0dfc1; font: 400 clamp(16px, 2.5vw, 20px)/1.6 'Noto Sans Ethiopic', 'Nyala', serif; }
 .welcome-date { margin: 16px 0 0; color: rgba(255, 248, 237, .72); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+.hero-amharic-names { margin: 7px 0 0; color: #eddfc5; font: 400 16px/1.7 'Noto Sans Ethiopic', 'Nyala', serif; }
 .enter-button { display: inline-flex; align-items: center; gap: 23px; margin-top: 32px; padding: 14px 20px; border: 1px solid var(--gold); background: var(--gold); color: #241619; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: background .2s ease, color .2s ease, gap .2s ease; }
 .enter-button:hover { gap: 30px; background: transparent; color: #fff8ed; }
 .welcome-footnote { margin: 24px 0 0; color: rgba(255, 248, 237, .55); font: italic 13px var(--font-serif); }
@@ -97,7 +99,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .section-intro .eyebrow, .details-panel .eyebrow, .rsvp-section .eyebrow { color: #8d6f39; }
 .section-intro h2, .details-panel h2, .rsvp-section h2 { margin: 17px 0 20px; font: 400 clamp(32px, 4vw, 47px)/1.08 var(--font-serif); letter-spacing: -.035em; }
 .section-copy { max-width: 360px; margin: 0; color: var(--muted-ink); font: 400 15px/1.85 var(--font-serif); }
-.small-ornament { display: block; margin-top: 30px; color: #b59457; font-size: 13px; }
+.small-ornament { display: block; width: 8px; height: 8px; margin-top: 30px; background: #b59457; transform: rotate(45deg); }
 .detail-image { margin: 0; }
 .detail-image div { aspect-ratio: 3 / 4; background-position: center; background-size: cover; }
 .detail-image-crowns div { background-image: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/photo_3_2026-11-12_14-33-23-UvAHCUBN1XE0c6epaXYTmpPBhgECvp.jpg'); }
@@ -115,11 +117,38 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .event-fact strong { color: var(--ink); font: 400 15px var(--font-serif); }
 .clock-icon { width: 18px; color: #876c3c; font-size: 20px; line-height: 18px; text-align: center; }
 .details-note { margin: 18px 0 0; color: #796e62; font: italic 13px/1.7 var(--font-serif); }
+.event-fact strong { line-height: 1.7; }
+.church-map-link { display: grid; gap: 8px; color: var(--ink); font: 400 18px/1.7 'Noto Sans Ethiopic', 'Nyala', serif; text-decoration: none; }
+.church-map-link:hover { color: var(--wine); }
+.map-link-label { color: #80683e; font: 600 9px var(--font-sans); letter-spacing: .15em; text-transform: uppercase; }
+.audio-error { margin: 15px 0 0; color: #8b2d32; font-size: 13px; }
 
 .rsvp-section { display: flex; min-height: 370px; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px 72px; background: #f8f5ef; text-align: center; }
-.rsvp-ornament { margin-bottom: 18px; color: #b59457; font-size: 14px; }
+.rsvp-ornament { display: block; width: 8px; height: 8px; margin-bottom: 18px; background: #b59457; transform: rotate(45deg); }
 .rsvp-section h2 { margin: 12px 0; }
-.rsvp-section > p:not(.eyebrow) { max-width: 430px; margin: 0; color: var(--muted-ink); font: 400 15px/1.75 var(--font-serif); }
+.rsvp-section > p:not(.eyebrow) { max-width: 550px; margin: 0; color: var(--muted-ink); font: 400 15px/1.75 var(--font-serif); }
+.rsvp-form { display: grid; width: min(100%, 560px); gap: 18px; margin-top: 30px; padding: clamp(20px, 4vw, 32px); border: 1px solid #ded5c5; background: #fffdfa; box-shadow: 0 16px 45px rgba(59, 39, 26, .06); text-align: left; }
+.form-field { display: grid; gap: 8px; }
+.form-field label, .reply-options legend { color: #55483d; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 46px; padding: 12px 13px; border: 1px solid #d9cfbd; border-radius: 0; background: #fff; color: var(--ink); font: 14px var(--font-sans); }
+.form-field textarea { min-height: 92px; resize: vertical; }
+.form-field input::placeholder, .form-field textarea::placeholder { color: #9a9186; }
+.form-field input:focus-visible, .form-field select:focus-visible, .form-field textarea:focus-visible { outline: 2px solid #9a7842; outline-offset: 2px; }
+.reply-options { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.reply-options legend { margin-bottom: 10px; }
+.reply-choice { position: relative; display: flex; align-items: center; gap: 13px; min-height: 70px; padding: 13px 14px; border: 1px solid #ded5c5; background: #fff; cursor: pointer; transition: border-color .2s ease, background .2s ease; }
+.reply-choice:hover, .reply-choice.is-selected { border-color: #9b7c49; background: #faf7f0; }
+.reply-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.reply-choice:focus-within { outline: 2px solid #9a7842; outline-offset: 2px; }
+.choice-mark { display: grid; width: 20px; height: 20px; flex: 0 0 auto; place-items: center; border: 1px solid #aa9e8c; border-radius: 50%; color: #fff; }
+.reply-choice.is-selected .choice-mark { border-color: var(--wine); background: var(--wine); }
+.reply-choice > span:last-child { display: grid; gap: 5px; }
+.reply-choice strong { color: var(--ink); font: 400 15px var(--font-serif); }
+.reply-choice small, .field-hint { color: #786f64; font-size: 11px; line-height: 1.55; }
+.rsvp-submit { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--wine); background: var(--wine); color: #fff8ed; font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; cursor: pointer; }
+.rsvp-submit:hover:not(:disabled) { background: #3f1720; }
+.rsvp-submit:disabled { cursor: not-allowed; opacity: .55; }
+.form-preview-note { margin: 0; color: #766d61; font: italic 12px/1.6 var(--font-serif); text-align: center; }
 .rsvp-preview-label { margin-top: 24px; padding: 9px 12px; border: 1px solid #d9cfbd; color: #71675b; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
 .media-section { display: flex; flex-direction: column; align-items: center; padding: 82px 24px 88px; background: #efe9dd; text-align: center; }
 .media-section h2 { margin: 15px 0 12px; font: 400 clamp(32px, 4vw, 45px)/1.1 var(--font-serif); letter-spacing: -.03em; }
@@ -162,7 +191,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .hero-copy { padding: 100px 0 85px; }
   .hero h1 { font-size: clamp(59px, 17vw, 86px); }
   .hero-formal-names { max-width: 320px; margin: 0 auto; }
+  .hero-amharic-names { font-size: 15px; }
   .hero-invitation { max-width: 330px; font-size: 16px; }
+  .rsvp-form { padding: 18px; }
   .hero-date-link { font-size: 9px; letter-spacing: .12em; }
   .celebration-section { padding: 76px 23px 84px; gap: 28px 16px; }
   .section-intro h2, .details-panel h2, .rsvp-section h2 { font-size: 36px; }
