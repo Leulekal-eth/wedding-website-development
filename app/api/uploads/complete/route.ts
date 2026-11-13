@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getUploadWindowState } from '@/lib/wedding/constants'
+import { ALLOWED_UPLOAD_TYPES, getUploadWindowState, MAX_UPLOAD_BYTES } from '@/lib/wedding/constants'
 import { getInvitationAccess } from '@/lib/wedding/cookie-invitation'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
 
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   const supabase = createAdminClient()
   const { data: record, error: recordError } = await supabase
     .from('wedding_uploads')
-    .select('id, storage_path, status')
+    .select('id, storage_path, status, byte_size, mime_type')
     .eq('id', uploadId)
     .eq('invitation_id', invitation.id)
     .maybeSingle()
@@ -46,8 +46,23 @@ export async function POST(request: NextRequest) {
     .list(folder, { limit: 100, search: fileName })
 
   if (listError) return json({ error: 'Uploaded file could not be verified.' }, 500)
-  if (!objects?.some((object) => object.name === fileName)) {
-    return json({ error: 'The file has not finished uploading yet.' }, 409)
+  const uploadedObject = objects?.find((object) => object.name === fileName)
+  if (!uploadedObject) return json({ error: 'The file has not finished uploading yet.' }, 409)
+
+  const actualSize = Number(uploadedObject.metadata?.size)
+  const actualMimeType = uploadedObject.metadata?.mimetype
+  const metadataMatches =
+    Number.isSafeInteger(actualSize) &&
+    actualSize > 0 &&
+    actualSize <= MAX_UPLOAD_BYTES &&
+    actualSize === record.byte_size &&
+    typeof actualMimeType === 'string' &&
+    ALLOWED_UPLOAD_TYPES.includes(actualMimeType as typeof ALLOWED_UPLOAD_TYPES[number]) &&
+    actualMimeType === record.mime_type
+
+  if (!metadataMatches) {
+    await supabase.storage.from('wedding-media').remove([record.storage_path])
+    return json({ error: 'The uploaded file did not match its validated size or file type.' }, 400)
   }
 
   const { error: updateError } = await supabase
