@@ -46,7 +46,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .welcome-image, .welcome-vignette { position: absolute; inset: 0; z-index: -1; }
 .welcome-image { background: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/photo_3_2026-11-12_14-33-23-UvAHCUBN1XE0c6epaXYTmpPBhgECvp.jpg') center 43% / cover; opacity: .5; transform: scale(1.015); }
 .welcome-vignette { background: linear-gradient(180deg, rgba(28, 12, 16, .48), rgba(32, 13, 18, .86)), radial-gradient(ellipse at center, transparent 10%, rgba(18, 8, 10, .42) 100%); }
-.welcome-frame { width: min(620px, calc(100% - 40px)); min-height: min(750px, calc(100svh - 48px)); padding: clamp(42px, 9vh, 100px) 30px 56px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 1px solid rgba(231, 216, 185, .62); outline: 1px solid rgba(231, 216, 185, .24); outline-offset: 7px; }
+.welcome-frame { width: min(620px, calc(100% - 40px)); min-height: min(750px, calc(100svh - 48px)); padding: clamp(42px, 9vh, 100px) 30px 56px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .eyebrow { margin: 0; color: var(--gold); font-size: 10px; font-weight: 600; letter-spacing: .25em; line-height: 1.7; text-transform: uppercase; }
 .welcome-eyebrow { color: #e9d5ae; }
 .ornament-line { position: relative; display: block; width: 110px; height: 1px; margin: 26px 0 24px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
