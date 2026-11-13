@@ -4,7 +4,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Atnatewos & Rekik | Wedding Invitation',
-  description: 'A sacred celebration of faith, love, and family. Join Deacon Engineer Atnatewos Mulugeta and Doctor Rekik Fikru on January 10, 2027.',
+  description: 'A sacred celebration of faith, love, and family. Join Deacon Engineer Atnatewos Mulugeta and Doctor Rekik Fikru on January 10–11, 2027.',
   generator: 'v0.app',
   icons: {
     icon: [

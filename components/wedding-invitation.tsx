@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, CalendarDays, Clock3, MapPin, Volume2, VolumeX } from 'lucide-react'
 import { WeddingRSVPPreview } from './wedding-rsvp-preview'
+import { WeddingMediaUpload } from './wedding-media-upload'
+import { type InvitationState, type UploadWindowState } from '@/lib/wedding/constants'
 
 const mezmurAudioUrl = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/%F0%9F%94%B4_%E1%8A%A0%E1%8B%B2%E1%88%B5_%E1%8B%A8%E1%88%B0%E1%88%AD%E1%8C%8D_%E1%8B%9D%E1%88%9B%E1%88%AC_%E1%88%88%E1%8A%AD%E1%89%A5%E1%88%AD_%E1%8B%AD%E1%88%81%E1%8A%91_%E1%8B%98%E1%88%9B%E1%88%AA%E1%89%B5_%E1%88%B2%E1%88%B5%E1%89%B0%E1%88%AD_%E1%88%95%E1%8B%AD%E1%8B%88%E1%89%B5_%E1%89%B0%E1%8D%88%E1%88%AA__new_serge_Lekeber_yeunue-CzDsbNCoHqeKeFGLDZRXVyPPpryNkO.mp3'
 const ceremonyStart = new Date('2027-01-10T15:00:00+03:00')
@@ -23,7 +25,7 @@ function formatLocalDateTime(date: Date, timeZone: string) {
   }).format(date)
 }
 
-export function WeddingInvitation() {
+export function WeddingInvitation({ invitationState, uploadWindowState }: { invitationState: InvitationState; uploadWindowState: UploadWindowState }) {
   const [entered, setEntered] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [audioError, setAudioError] = useState(false)
@@ -187,7 +189,7 @@ export function WeddingInvitation() {
             </div>
           </section>
 
-          <WeddingRSVPPreview />
+          <WeddingRSVPPreview invitationState={invitationState} />
 
           <section className="media-section" aria-labelledby="media-title">
             <p className="eyebrow">A keepsake of the day</p>
@@ -195,9 +197,19 @@ export function WeddingInvitation() {
             <p className="media-copy">Kindly select only your finest photographs and video recordings for the couple&apos;s wedding collection.</p>
             <div className="media-guidelines">
               <strong>Before submitting</strong>
-              <p>Please submit only your finest photographs and video recordings. Each file must be of the highest quality and no larger than 40 MB. Uploads will close on Monday, January 18, 2027 at 11:59 PM Ethiopia time.</p>
+              <p>Please submit only your finest photographs and video recordings. Each file must be of the highest quality and no larger than 40 MB. Uploads open Tuesday, January 12, 2027 at 12:00 AM and close Monday, January 18, 2027 at 11:59 PM Ethiopia time.</p>
             </div>
-            <span className="media-preview-label">Photo &amp; video uploads · coming soon</span>
+            {invitationState === 'active' || invitationState === 'used' ? (
+              uploadWindowState === 'open' ? (
+                <WeddingMediaUpload />
+              ) : uploadWindowState === 'upcoming' ? (
+                <p className="media-closed-note" role="status">Uploads open Tuesday, January 12, 2027 at midnight Ethiopia time.</p>
+              ) : (
+                <p className="media-closed-note" role="status">The wedding media collection closed on Monday, January 18, 2027 at 11:59 PM Ethiopia time.</p>
+              )
+            ) : (
+              <p className="media-closed-note">Use your household&apos;s private invitation link to upload wedding memories.</p>
+            )}
           </section>
 
           <footer className="site-footer">

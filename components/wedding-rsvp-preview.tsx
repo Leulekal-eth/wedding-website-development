@@ -2,18 +2,69 @@
 
 import { useState, type FormEvent } from 'react'
 import { Check, LockKeyhole } from 'lucide-react'
+import { type InvitationState } from '@/lib/wedding/constants'
 
 type Reply = 'accept' | 'decline' | null
 
-export function WeddingRSVPPreview() {
+const invitationMessages: Record<Exclude<InvitationState, 'active' | 'used'>, string> = {
+  missing: 'Use the private household invitation link you received to submit a one-time reply.',
+  invalid: 'This household invitation link is not valid. Please contact the couple for a fresh link.',
+  revoked: 'This household invitation link has been revoked. Please contact the couple for help.',
+  unavailable: 'The reply service is temporarily unavailable. Please try again later.',
+}
+
+export function WeddingRSVPPreview({ invitationState }: { invitationState: InvitationState }) {
   const [reply, setReply] = useState<Reply>(null)
   const [guestCount, setGuestCount] = useState('1')
-  const [locked, setLocked] = useState(false)
+  const [locked, setLocked] = useState(invitationState === 'used' || invitationState === 'revoked' || invitationState === 'invalid')
+  const [pending, setPending] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [feedbackIsError, setFeedbackIsError] = useState(false)
+  const formDisabled = locked || pending || invitationState !== 'active'
 
-  function previewSubmission(event: FormEvent<HTMLFormElement>) {
+  async function submitReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setLocked(true)
+    if (formDisabled || !reply) return
+
+    const values = new FormData(event.currentTarget)
+    const guestName = String(values.get('name') ?? '').trim()
+    const declineReason = String(values.get('declineReason') ?? '').trim()
+    setPending(true)
+    setFeedback('')
+    setFeedbackIsError(false)
+
+    try {
+      const response = await fetch('/api/rsvp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          guestName,
+          reply,
+          guestCount: reply === 'accept' ? Number(guestCount) : null,
+          declineReason: reply === 'decline' ? declineReason : null,
+        }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setFeedback(result.error ?? 'Your reply could not be saved. Please try again.')
+        setFeedbackIsError(true)
+        if (response.status === 409) setLocked(true)
+        return
+      }
+
+      setLocked(true)
+      setFeedback('Thank you. Your reply has been securely received and is now locked.')
+    } catch {
+      setFeedback('Your reply could not be saved. Please check your connection and try again.')
+      setFeedbackIsError(true)
+    } finally {
+      setPending(false)
+    }
   }
+
+  const accessMessage = invitationState === 'active' || invitationState === 'used'
+    ? invitationState === 'used' ? 'Your household reply has already been received and locked. Thank you.' : 'Your private household link allows one final reply. Guest names may be repeated across households.'
+    : invitationMessages[invitationState]
 
   return (
     <section className="rsvp-section" id="rsvp" aria-labelledby="rsvp-title">
@@ -22,13 +73,14 @@ export function WeddingRSVPPreview() {
       <h2 id="rsvp-title">Kindly reply</h2>
       <p className="rsvp-intro">We would be honored to welcome you and your spouse to witness our vows and share in the joy of this sacred celebration.</p>
 
-      <form className="rsvp-form" onSubmit={previewSubmission}>
+      <form className="rsvp-form" onSubmit={submitReply}>
+        <p className="form-preview-note" role="status">{accessMessage}</p>
         <div className="form-field">
           <label htmlFor="guest-name">Full name</label>
-          <input id="guest-name" name="name" autoComplete="name" required disabled={locked} placeholder="Enter your full name" />
+          <input id="guest-name" name="name" autoComplete="name" required maxLength={120} disabled={formDisabled} placeholder="Enter your full name" />
         </div>
 
-        <fieldset className="reply-options" disabled={locked}>
+        <fieldset className="reply-options" disabled={formDisabled}>
           <legend>Your response</legend>
           <label className={`reply-choice${reply === 'accept' ? ' is-selected' : ''}`}>
             <input type="radio" name="reply" value="accept" required checked={reply === 'accept'} onChange={() => setReply('accept')} />
@@ -45,7 +97,7 @@ export function WeddingRSVPPreview() {
         {reply === 'accept' && (
           <div className="form-field">
             <label htmlFor="guest-count">Number attending</label>
-            <select id="guest-count" name="guestCount" value={guestCount} onChange={(event) => setGuestCount(event.target.value)} disabled={locked}>
+            <select id="guest-count" name="guestCount" value={guestCount} onChange={(event) => setGuestCount(event.target.value)} disabled={formDisabled}>
               <option value="1">1 guest</option>
               <option value="2">2 guests</option>
             </select>
@@ -56,18 +108,14 @@ export function WeddingRSVPPreview() {
         {reply === 'decline' && (
           <div className="form-field">
             <label htmlFor="decline-reason">Reason for declining</label>
-            <textarea id="decline-reason" name="declineReason" required disabled={locked} rows={3} placeholder="Kindly share a brief reason" />
+            <textarea id="decline-reason" name="declineReason" required disabled={formDisabled} rows={3} maxLength={1000} placeholder="Kindly share a brief reason" />
           </div>
         )}
 
-        <button className="rsvp-submit" type="submit" disabled={locked || !reply}>
-          {locked ? <><LockKeyhole size={15} /> Reply locked</> : 'Submit reply'}
+        <button className="rsvp-submit" type="submit" disabled={formDisabled || !reply}>
+          {locked ? <><LockKeyhole size={15} /> Reply locked</> : pending ? 'Saving reply…' : 'Submit reply'}
         </button>
-        <p className="form-preview-note" role="status">
-          {locked
-            ? 'Preview only: this reply was not sent or saved. In the live invitation, replies will be final after submission.'
-            : 'Design preview only — replies are not being collected or saved yet.'}
-        </p>
+        {feedback && <p className={feedbackIsError ? 'form-feedback form-feedback-error' : 'form-feedback'} role={feedbackIsError ? 'alert' : 'status'}>{feedback}</p>}
       </form>
     </section>
   )

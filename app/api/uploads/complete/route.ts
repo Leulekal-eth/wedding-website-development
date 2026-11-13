@@ -1,0 +1,61 @@
+import { NextResponse, type NextRequest } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getUploadWindowState } from '@/lib/wedding/constants'
+import { getInvitationAccess } from '@/lib/wedding/cookie-invitation'
+import { isSameOriginRequest } from '@/lib/wedding/auth'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+function json(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return json({ error: 'This request could not be verified.' }, 403)
+  const uploadWindow = getUploadWindowState()
+  if (uploadWindow === 'upcoming') return json({ error: 'Wedding uploads open Tuesday, January 12, 2027 at midnight Ethiopia time.' }, 403)
+  if (uploadWindow === 'closed') return json({ error: 'The wedding media upload period has ended.' }, 410)
+
+  const body = await request.json().catch(() => null)
+  const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : ''
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uploadId)) {
+    return json({ error: 'Upload record not found.' }, 404)
+  }
+
+  const invitation = await getInvitationAccess()
+  if (!invitation) return json({ error: 'Open the valid household invitation link to upload media.' }, 403)
+
+  const supabase = createAdminClient()
+  const { data: record, error: recordError } = await supabase
+    .from('wedding_uploads')
+    .select('id, storage_path, status')
+    .eq('id', uploadId)
+    .eq('invitation_id', invitation.id)
+    .maybeSingle()
+
+  if (recordError) return json({ error: 'Upload status could not be checked.' }, 500)
+  if (!record) return json({ error: 'Upload record not found.' }, 404)
+  if (record.status === 'uploaded') return json({ ok: true })
+
+  const [folder, fileName] = record.storage_path.split('/')
+  if (!folder || !fileName) return json({ error: 'Upload record not found.' }, 404)
+
+  const { data: objects, error: listError } = await supabase.storage
+    .from('wedding-media')
+    .list(folder, { limit: 100, search: fileName })
+
+  if (listError) return json({ error: 'Uploaded file could not be verified.' }, 500)
+  if (!objects?.some((object) => object.name === fileName)) {
+    return json({ error: 'The file has not finished uploading yet.' }, 409)
+  }
+
+  const { error: updateError } = await supabase
+    .from('wedding_uploads')
+    .update({ status: 'uploaded' })
+    .eq('id', uploadId)
+    .eq('invitation_id', invitation.id)
+
+  if (updateError) return json({ error: 'The file was uploaded but could not be finalized. Please retry.' }, 500)
+  return json({ ok: true })
+}
