@@ -70,32 +70,28 @@ export function WeddingInvitation({ invitationState, uploadWindowState }: { invi
           <div className="welcome-image" aria-hidden="true" />
           <div className="welcome-vignette" aria-hidden="true" />
           <div className="welcome-frame">
-            <p className="eyebrow welcome-eyebrow">In the presence of God</p>
+            <p className="eyebrow welcome-eyebrow">With gratitude to God</p>
             <span className="ornament-line" aria-hidden="true" />
             <h1 id="welcome-title" className="welcome-title">
-              A sacred beginning
+              Wedding Invitation
             </h1>
-            <p className="welcome-subtitle">A celebration of faith, love &amp; family</p>
             <span className="ornament-line ornament-line-bottom" aria-hidden="true" />
             <p className="welcome-names">
-              Deacon Engineer Atnatewos Mulugeta
+              Atnatewos Mulugeta
               <span>&amp;</span>
-              Doctor Rekik Fikru
+              Rekik Fikru
             </p>
-            <p className="welcome-amharic" lang="am">ዲያቆን ኢንጂነር አናቲዎስ እና ዶክተር ረቂቅ ፍቅሩ</p>
-            <p className="welcome-date">January 10–11, 2027 · 3:00 PM–3:00 AM EAT</p>
+            <p className="welcome-date">January 10–11, 2027</p>
             <button className="enter-button" onClick={enterInvitation}>
-              <span>Enter invitation</span>
+              <span>View invitation</span>
               <ArrowRight aria-hidden="true" size={16} strokeWidth={1.6} />
             </button>
-            <p className="welcome-footnote">You are warmly invited to share in our joy</p>
           </div>
           <div className="welcome-audio">
             <button className="audio-toggle" type="button" aria-pressed={!isMuted} onClick={toggleAudio} aria-label={isMuted ? 'Unmute mezmur' : 'Mute mezmur'}>
               {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
               <span>{isMuted ? 'Sound off' : 'Sound on'}</span>
             </button>
-            <span className="audio-note">Mezmur begins when you enter</span>
           </div>
         </section>
       ) : (
