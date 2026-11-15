@@ -297,3 +297,68 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .admin-access-card { margin: auto 0; padding: 26px 21px; }
   .media-upload-form { margin-top: 20px; }
 }
+
+.invitation-page { min-height: 100svh; padding: 0 22px; background: var(--paper); color: var(--ink); }
+.invitation-wrap { width: min(100%, 900px); margin: 0 auto; }
+.invitation-header { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid #ded5c5; }
+.invitation-brand { margin: 0; font: 16px var(--font-serif); }
+.language-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #ded5c5; background: #fffdfa; }
+.language-switch button { min-height: 34px; padding: 0 12px; border: 0; background: transparent; color: #5a5148; font: 12px var(--font-sans); cursor: pointer; }
+.language-switch button[lang="am"] { font-family: 'Noto Sans Ethiopic', 'Nyala', serif; }
+.language-switch button[aria-pressed="true"] { background: var(--wine); color: #fff8ed; }
+.invitation-hero { display: grid; justify-items: center; padding: clamp(40px, 6vw, 64px) 20px clamp(28px, 4vw, 40px); text-align: center; }
+.section-kicker { margin: 0; color: #80683e; font-size: 10px; font-weight: 700; letter-spacing: .14em; line-height: 1.7; text-transform: uppercase; }
+.couple-names { display: grid; gap: 10px; max-width: 760px; margin: 25px 0 0; color: #33241f; font: 400 clamp(32px, 6.3vw, 62px)/1.2 var(--font-serif); letter-spacing: -.025em; }
+[lang="am"] .couple-names, [lang="am"] .psalm-card, [lang="am"] .location-card, [lang="am"] .simple-rsvp, [lang="am"] .media-card { font-family: 'Noto Sans Ethiopic', 'Nyala', serif; }
+.couple-conjunction { color: #8a7148; font-size: .5em; font-style: italic; }
+.invitation-welcome { max-width: 520px; margin: 22px 0 0; color: #62584d; font: 16px/1.8 var(--font-serif); }
+.invitation-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+.invitation-link { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 16px; border: 1px solid #bca878; color: #4b3e2e; font-size: 11px; text-decoration: none; }
+.invitation-link-primary { border-color: var(--wine); background: var(--wine); color: #fff8ed; }
+.invitation-link:hover, .map-link:hover { border-color: var(--wine); color: var(--wine); }
+.invitation-link-primary:hover { background: #3f1720; color: #fff8ed; }
+.psalm-card { margin: 0 auto 28px; padding: clamp(24px, 5vw, 44px); border: 1px solid #ded5c5; background: #fffdfa; }
+.psalm-card h2 { margin: 8px 0 0; color: #33241f; font: 400 clamp(30px, 5vw, 42px)/1.15 var(--font-serif); }
+.psalm-context { margin: 12px 0 24px; color: #71675b; font: italic 14px/1.7 var(--font-serif); }
+.psalm-verses { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.psalm-verses li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.psalm-verse-number { color: #80683e; font: 600 12px/1.8 var(--font-sans); }
+.psalm-verses li p { margin: 0; color: #42382f; font: 15px/1.85 var(--font-serif); }
+[lang="am"] .psalm-verses li p { font: 16px/2 'Noto Sans Ethiopic', 'Nyala', serif; }
+.psalm-source { margin: 25px 0 0; color: #71675b; font-size: 10px; letter-spacing: .04em; }
+.location-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 28px; padding: 24px clamp(20px, 5vw, 36px); border: 1px solid #ded5c5; background: #f2eee6; }
+.location-card h2 { max-width: 600px; margin: 7px 0 0; color: #33241f; font: 400 clamp(20px, 3.5vw, 28px)/1.45 var(--font-serif); }
+.map-link { flex: 0 0 auto; padding: 10px 13px; border: 1px solid #bca878; color: #4b3e2e; font-size: 11px; text-decoration: none; }
+.simple-rsvp { min-height: auto; align-items: stretch; margin: 0 0 28px; padding: clamp(24px, 5vw, 42px); border: 1px solid #ded5c5; background: #fffdfa; text-align: start; }
+.simple-rsvp h2 { margin: 8px 0; color: #33241f; font: 400 clamp(28px, 4vw, 38px)/1.2 var(--font-serif); }
+.simple-rsvp > p:not(.section-kicker) { max-width: 540px; }
+.simple-rsvp .rsvp-form { width: 100%; max-width: 610px; margin: 22px auto 0; box-shadow: none; }
+.simple-rsvp .form-preview-note { text-align: start; }
+.media-card { margin: 0 0 38px; padding: clamp(24px, 5vw, 40px); border: 1px solid #ded5c5; background: #f2eee6; }
+.media-card h2 { margin: 8px 0; color: #33241f; font: 400 clamp(28px, 4vw, 38px)/1.2 var(--font-serif); }
+.media-description, .media-guideline, .media-status { color: #62584d; font: 14px/1.8 var(--font-serif); }
+.media-description { margin: 0; }
+.media-guideline { margin: 12px 0 0; font-size: 12px; }
+.media-status { margin: 20px 0 0; }
+.media-card .media-upload-form { max-width: 610px; }
+.invitation-footer { padding: 22px 0 36px; border-top: 1px solid #ded5c5; color: #71675b; font: italic 13px var(--font-serif); text-align: center; }
+
+@media (max-width: 560px) {
+  .invitation-page { padding: 0 15px; }
+  .invitation-header { min-height: 66px; }
+  .invitation-brand { font-size: 14px; }
+  .language-switch button { padding: 0 9px; font-size: 11px; }
+  .invitation-hero { padding: 42px 8px 32px; }
+  .couple-names { font-size: clamp(27px, 8vw, 38px); }
+  .invitation-welcome { font-size: 14px; }
+  .psalm-card { padding: 22px 18px; }
+  .psalm-verses li { grid-template-columns: 22px 1fr; gap: 8px; }
+  .psalm-verses li p { font-size: 14px; }
+  [lang="am"] .psalm-verses li p { font-size: 15px; }
+  .location-card { align-items: flex-start; flex-direction: column; }
+  .simple-rsvp { padding: 22px 16px; }
+  .simple-rsvp .rsvp-form { padding: 17px; }
+  .media-card { padding: 22px 17px; }
+  .media-file-picker { padding: 18px 12px; }
+}
+.invitation-page[lang="am"] * { font-family: 'Noto Sans Ethiopic', 'Nyala', serif; }

@@ -4,7 +4,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Atnatewos & Rekik | Wedding Invitation',
-  description: 'A sacred celebration of faith, love, and family. Join Deacon Engineer Atnatewos Mulugeta and Doctor Rekik Fikru on January 10–11, 2027.',
+  description: 'An English and Amharic wedding invitation for Atnatewos Mulugeta and Rekik Fikru, with Psalm 3, RSVP, and location details.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -26,11 +26,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#f8f5ef',
 }
 
 export default function RootLayout({
