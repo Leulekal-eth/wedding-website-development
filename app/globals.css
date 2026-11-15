@@ -101,9 +101,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .section-copy { max-width: 360px; margin: 0; color: var(--muted-ink); font: 400 15px/1.85 var(--font-serif); }
 .small-ornament { display: block; width: 8px; height: 8px; margin-top: 30px; background: #b59457; transform: rotate(45deg); }
 .detail-image { margin: 0; }
-.detail-image div { aspect-ratio: 3 / 4; background-position: center; background-size: cover; }
-.detail-image-crowns div { background-image: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/photo_3_2026-11-12_14-33-23-UvAHCUBN1XE0c6epaXYTmpPBhgECvp.jpg'); }
-.detail-image-ring div { background-image: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/photo_2_2026-11-12_14-33-23-JhUt39NSf1xioplFggXD0pV3aguJqY.jpg'); }
+.detail-image img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: center; }
+.detail-image-crowns img { object-position: center 68%; }
+.detail-image-incense img { object-position: 38% center; }
 .detail-image figcaption { margin-top: 11px; color: var(--muted-ink); font: italic 13px var(--font-serif); }
 
 .details-section { display: grid; min-height: 600px; grid-template-columns: 1fr 1fr; background: #efe9dd; }
@@ -198,7 +198,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .celebration-section { padding: 76px 23px 84px; gap: 28px 16px; }
   .section-intro h2, .details-panel h2, .rsvp-section h2 { font-size: 36px; }
   .section-copy { font-size: 14px; }
-  .detail-image div { aspect-ratio: 2 / 3; }
+  .detail-image img { aspect-ratio: 2 / 3; }
   .detail-image figcaption { font-size: 11px; line-height: 1.5; }
   .details-section { grid-template-columns: 1fr; }
   .details-photo { min-height: 370px; }

@@ -145,12 +145,18 @@ export function WeddingInvitation({ invitationState, uploadWindowState }: { invi
               <span className="small-ornament" aria-hidden="true" />
             </div>
             <figure className="detail-image detail-image-crowns">
-              <div role="img" aria-label="Traditional Orthodox wedding crowns resting beside wedding rings" />
+              <img
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/photo_2_2026-11-15_15-43-44-Dda67lOJDgiag8QF35TjCnMACU4Su3.jpg"
+                alt="A priest blessing embroidered Orthodox wedding crowns during a ceremony"
+              />
               <figcaption>A covenant blessed in faith</figcaption>
             </figure>
-            <figure className="detail-image detail-image-ring">
-              <div role="img" aria-label="Wedding ring on gold-embroidered ceremonial fabric" />
-              <figcaption>Love, devotion, and a life together</figcaption>
+            <figure className="detail-image detail-image-incense">
+              <img
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/photo_1_2026-11-15_15-43-44-TScKiXxAl6psRMkyL1ISDDji2xOdVj.jpg"
+                alt="An ornate gold censer releasing incense smoke"
+              />
+              <figcaption>A prayer rising in incense</figcaption>
             </figure>
           </section>
 
