@@ -44,14 +44,15 @@ export function AdminAccessPanel({ unauthorized, authError, configurationMissing
         return
       }
 
-      const response = await fetch('/api/admin/sign-in', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      const result = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setError(result.error ?? 'Sign-in could not be completed. Please try again.')
+      const { error: signInError } = await createClient().auth.signInWithPassword({ email, password })
+      if (signInError) {
+        if (signInError.code === 'email_not_confirmed') {
+          setError('Please confirm the admin email address before signing in.')
+        } else if (signInError.status === 429) {
+          setError('Too many sign-in attempts. Please wait before trying again.')
+        } else {
+          setError('Unable to sign in with these credentials.')
+        }
         return
       }
 
