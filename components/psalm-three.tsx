@@ -1,7 +1,8 @@
-import { psalmThree, type WeddingLanguage } from '@/lib/wedding/translations'
+import { psalmThree, weddingCopy, type WeddingLanguage } from '@/lib/wedding/translations'
 
 export function PsalmThree({ language }: { language: WeddingLanguage }) {
   const psalm = psalmThree[language]
+  const copy = weddingCopy[language]
 
   return (
     <section className="psalm-card" aria-labelledby="psalm-title" lang={language}>
