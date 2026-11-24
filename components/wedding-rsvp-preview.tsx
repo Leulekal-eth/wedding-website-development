@@ -7,7 +7,7 @@ import { type InvitationState } from '@/lib/wedding/constants'
 type Reply = 'accept' | 'decline' | null
 
 const invitationMessages: Record<Exclude<InvitationState, 'active' | 'used'>, string> = {
-  missing: 'Use the private household invitation link you received to submit a one-time reply.',
+  missing: 'This RSVP is private. Open the personal household invitation link shared by the couple to unlock the name field and submit your one-time reply. If you do not have a link, please contact the couple.',
   invalid: 'This household invitation link is not valid. Please contact the couple for a fresh link.',
   revoked: 'This household invitation link has been revoked. Please contact the couple for help.',
   unavailable: 'The reply service is temporarily unavailable. Please try again later.',
@@ -74,10 +74,10 @@ export function WeddingRSVPPreview({ invitationState }: { invitationState: Invit
       <p className="rsvp-intro">We would be honored to welcome you and your spouse to witness our vows and share in the joy of this sacred celebration.</p>
 
       <form className="rsvp-form" onSubmit={submitReply}>
-        <p className="form-preview-note" role="status">{accessMessage}</p>
+        <p className="form-preview-note" id="rsvp-access-note" role="status">{accessMessage}</p>
         <div className="form-field">
           <label htmlFor="guest-name">Full name</label>
-          <input id="guest-name" name="name" autoComplete="name" required maxLength={120} disabled={formDisabled} placeholder="Enter your full name" />
+          <input id="guest-name" name="name" autoComplete="name" required maxLength={120} disabled={formDisabled} aria-describedby="rsvp-access-note" placeholder={invitationState === 'missing' ? 'Open your private invite link to continue' : 'Enter your full name'} />
         </div>
 
         <fieldset className="reply-options" disabled={formDisabled}>

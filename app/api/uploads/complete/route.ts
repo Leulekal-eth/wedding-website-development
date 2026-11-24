@@ -65,12 +65,26 @@ export async function POST(request: NextRequest) {
     return json({ error: 'The uploaded file did not match its validated size or file type.' }, 400)
   }
 
-  const { error: updateError } = await supabase
+  const { data: finalizedRecord, error: updateError } = await supabase
     .from('wedding_uploads')
     .update({ status: 'uploaded' })
     .eq('id', uploadId)
     .eq('invitation_id', invitation.id)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle()
 
   if (updateError) return json({ error: 'The file was uploaded but could not be finalized. Please retry.' }, 500)
-  return json({ ok: true })
+  if (finalizedRecord) return json({ ok: true })
+
+  const { data: currentRecord, error: currentRecordError } = await supabase
+    .from('wedding_uploads')
+    .select('status')
+    .eq('id', uploadId)
+    .eq('invitation_id', invitation.id)
+    .maybeSingle()
+
+  if (currentRecordError) return json({ error: 'Upload status could not be checked.' }, 500)
+  if (currentRecord?.status === 'uploaded') return json({ ok: true })
+  return json({ error: 'This upload was canceled before it could be finalized.' }, 409)
 }

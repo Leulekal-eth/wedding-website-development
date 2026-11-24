@@ -195,11 +195,11 @@ export function WeddingInvitation({ invitationState, uploadWindowState }: { invi
 
           <section className="media-section" aria-labelledby="media-title">
             <p className="eyebrow">A keepsake of the day</p>
-            <h2 id="media-title">Share your memories</h2>
-            <p className="media-copy">Kindly select only your finest photographs and video recordings for the couple&apos;s wedding collection.</p>
+            <h2 id="media-title">Share ceremony photos</h2>
+            <p className="media-copy">Share up to three favorite photos from your household for the couple&apos;s wedding collection.</p>
             <div className="media-guidelines">
               <strong>Before submitting</strong>
-              <p>Please submit only your finest photographs and video recordings. Each file must be of the highest quality and no larger than 40 MB. Uploads open Tuesday, January 12, 2027 at 12:00 AM and close Monday, January 18, 2027 at 11:59 PM Ethiopia time.</p>
+              <p>Each household may share up to three photos. Accepted formats are JPG, PNG, WebP, HEIC, and HEIF, up to 40 MB each. Uploads open Tuesday, January 12, 2027 at 12:00 AM and close Monday, January 18, 2027 at 11:59 PM Ethiopia time.</p>
             </div>
             {invitationState === 'active' || invitationState === 'used' ? (
               uploadWindowState === 'open' ? (
@@ -210,7 +210,7 @@ export function WeddingInvitation({ invitationState, uploadWindowState }: { invi
                 <p className="media-closed-note" role="status">The wedding media collection closed on Monday, January 18, 2027 at 11:59 PM Ethiopia time.</p>
               )
             ) : (
-              <p className="media-closed-note">Use your household&apos;s private invitation link to upload wedding memories.</p>
+              <p className="media-closed-note">Use your household&apos;s private invitation link to share up to three ceremony photos.</p>
             )}
           </section>
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES, getUploadWindowState } from '@/lib/wedding/constants'
+import { CEREMONY_PHOTO_TYPES, MAX_PHOTOS_PER_INVITATION, MAX_UPLOAD_BYTES, getUploadWindowState } from '@/lib/wedding/constants'
 import { getInvitationAccess } from '@/lib/wedding/cookie-invitation'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
 
@@ -23,8 +23,8 @@ export async function POST(request: NextRequest) {
   const mimeType = typeof body?.mimeType === 'string' ? body.mimeType : ''
   const byteSize = typeof body?.byteSize === 'number' ? body.byteSize : Number.NaN
 
-  if (!fileName || !ALLOWED_UPLOAD_TYPES.includes(mimeType as typeof ALLOWED_UPLOAD_TYPES[number])) {
-    return json({ error: 'Choose a supported image or video file.' }, 400)
+  if (!fileName || !CEREMONY_PHOTO_TYPES.includes(mimeType as typeof CEREMONY_PHOTO_TYPES[number])) {
+    return json({ error: 'Choose a supported ceremony photo.' }, 400)
   }
   if (!Number.isInteger(byteSize) || byteSize < 1 || byteSize > MAX_UPLOAD_BYTES) {
     return json({ error: 'Each file must be no larger than 40 MB.' }, 413)
@@ -52,6 +52,9 @@ export async function POST(request: NextRequest) {
     status: 'pending',
   })
 
+  if (insertError?.message.includes('photo_limit_reached')) {
+    return json({ error: `Each household may upload up to ${MAX_PHOTOS_PER_INVITATION} ceremony photos.` }, 409)
+  }
   if (insertError) return json({ error: 'The upload could not be prepared. Please try again.' }, 500)
 
   return json({ uploadId, path: storagePath, token: upload.token })
