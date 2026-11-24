@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CEREMONY_PHOTO_TYPES, MAX_PHOTOS_PER_INVITATION, MAX_UPLOAD_BYTES, getUploadWindowState } from '@/lib/wedding/constants'
-import { getInvitationAccess } from '@/lib/wedding/cookie-invitation'
+import { getWeddingUploadAccess } from '@/lib/wedding/upload-access'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
 
 export const runtime = 'nodejs'
@@ -30,12 +30,12 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Each file must be no larger than 40 MB.' }, 413)
   }
 
-  const invitation = await getInvitationAccess()
-  if (!invitation) return json({ error: 'Open the valid household invitation link to upload media.' }, 403)
+  const uploadAccess = await getWeddingUploadAccess()
+  if (!uploadAccess) return json({ error: 'Submit your public RSVP before uploading memories.' }, 403)
 
   const supabase = createAdminClient()
   const uploadId = randomUUID()
-  const storagePath = `${invitation.id}/${uploadId}`
+  const storagePath = `${uploadAccess.id}/${uploadId}`
   const { data: upload, error: signError } = await supabase.storage
     .from('wedding-media')
     .createSignedUploadUrl(storagePath, { upsert: false })
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
 
   const { error: insertError } = await supabase.from('wedding_uploads').insert({
     id: uploadId,
-    invitation_id: invitation.id,
+    [uploadAccess.column]: uploadAccess.id,
     storage_path: storagePath,
     original_name: fileName,
     mime_type: mimeType,

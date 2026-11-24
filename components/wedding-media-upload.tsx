@@ -9,7 +9,7 @@ function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function WeddingMediaUpload() {
+export function WeddingMediaUpload({ disabled = false }: { disabled?: boolean }) {
   const [files, setFiles] = useState<File[]>([])
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
@@ -19,7 +19,7 @@ export function WeddingMediaUpload() {
     const selected = Array.from(event.currentTarget.files ?? [])
     if (selected.length > MAX_PHOTOS_PER_INVITATION) {
       setFiles([])
-      setError(`Choose no more than ${MAX_PHOTOS_PER_INVITATION} photos for your household.`)
+      setError(`Choose no more than ${MAX_PHOTOS_PER_INVITATION} files at a time.`)
       setMessage('')
       event.currentTarget.value = ''
       return
@@ -94,21 +94,21 @@ export function WeddingMediaUpload() {
     setFiles([])
     setPending(false)
     setError(failures.join(' '))
-    setMessage(completed ? `${completed} ${completed === 1 ? 'photo' : 'photos'} securely received.` : '')
+    setMessage(completed ? `${completed} ${completed === 1 ? 'file' : 'files'} securely received.` : '')
   }
 
   return (
     <form className="media-upload-form" onSubmit={uploadSelectedFiles}>
       <label className="media-file-picker">
         <FileImage size={18} aria-hidden="true" />
-        <span>Choose ceremony photos</span>
-        <small>Up to 3 per household · JPG, PNG, WebP, HEIC, or HEIF · 40 MB each</small>
+        <span>Choose memory photos</span>
+        <small>Up to 3 photos · JPG, PNG, WebP, HEIC, or HEIF · 40 MB each</small>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
           multiple
           onChange={handleFilesChange}
-          disabled={pending}
+          disabled={disabled || pending}
           aria-label="Choose up to 3 ceremony photos"
         />
       </label>
@@ -119,7 +119,7 @@ export function WeddingMediaUpload() {
         </ul>
       )}
 
-      <button className="upload-submit" type="submit" disabled={!files.length || pending}>
+      <button className="upload-submit" type="submit" disabled={!files.length || pending || disabled}>
         {message.includes('securely received') ? <Check size={15} aria-hidden="true" /> : <UploadCloud size={15} aria-hidden="true" />}
         {pending ? 'Uploading securely…' : files.length ? `Upload ${files.length} ${files.length === 1 ? 'photo' : 'photos'}` : 'Choose photos to upload'}
       </button>

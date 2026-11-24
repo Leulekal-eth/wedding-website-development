@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getInvitationAccess } from '@/lib/wedding/cookie-invitation'
+import { getWeddingUploadAccess } from '@/lib/wedding/upload-access'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
 
 export const runtime = 'nodejs'
@@ -19,15 +19,15 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Upload record not found.' }, 404)
   }
 
-  const invitation = await getInvitationAccess()
-  if (!invitation) return json({ error: 'Open the valid household invitation link to manage this upload.' }, 403)
+  const uploadAccess = await getWeddingUploadAccess()
+  if (!uploadAccess) return json({ error: 'Submit your public RSVP before managing uploads.' }, 403)
 
   const supabase = createAdminClient()
   const { data: record, error: recordError } = await supabase
     .from('wedding_uploads')
     .select('id, storage_path, status')
     .eq('id', uploadId)
-    .eq('invitation_id', invitation.id)
+    .eq(uploadAccess.column, uploadAccess.id)
     .maybeSingle()
 
   if (recordError) return json({ error: 'Upload status could not be checked.' }, 500)
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     .from('wedding_uploads')
     .delete()
     .eq('id', uploadId)
-    .eq('invitation_id', invitation.id)
+    .eq(uploadAccess.column, uploadAccess.id)
     .eq('status', 'pending')
     .select('id')
     .maybeSingle()
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   if (!deletedRecord) return json({ ok: true })
 
   const [folder, fileName] = record.storage_path.split('/')
-  if (folder !== invitation.id || fileName !== uploadId) {
+  if (folder !== uploadAccess.id || fileName !== uploadId) {
     return json({ error: 'Upload record not found.' }, 404)
   }
 

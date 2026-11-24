@@ -22,6 +22,14 @@ type InvitationRecord = {
   wedding_rsvps: RSVPRecord | RSVPRecord[] | null
 }
 
+type PublicSubmissionRecord = {
+  id: string
+  response: 'accept' | 'decline'
+  decline_reason: string | null
+  created_at: string
+  wedding_public_rsvp_attendees: { guest_name: string }[]
+}
+
 type UploadRecord = {
   id: string
   original_name: string
@@ -34,6 +42,7 @@ type UploadRecord = {
 export type AdminDashboardProps = {
   adminEmail: string
   invitations: InvitationRecord[]
+  publicSubmissions: PublicSubmissionRecord[]
   uploads: UploadRecord[]
   hasLoadError: boolean
 }
@@ -56,7 +65,7 @@ function formatBytes(value: number) {
     : `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function AdminDashboard({ adminEmail, invitations, uploads, hasLoadError }: AdminDashboardProps) {
+export function AdminDashboard({ adminEmail, invitations, publicSubmissions, uploads, hasLoadError }: AdminDashboardProps) {
   const router = useRouter()
   const [newInviteUrl, setNewInviteUrl] = useState('')
   const [copied, setCopied] = useState(false)
@@ -66,7 +75,10 @@ export function AdminDashboard({ adminEmail, invitations, uploads, hasLoadError 
 
   const replies = invitations.map((invitation) => firstReply(invitation.wedding_rsvps)).filter((reply): reply is RSVPRecord => Boolean(reply))
   const attendingHouseholds = replies.filter((reply) => reply.response === 'accept')
+  const publicAttending = publicSubmissions.filter((submission) => submission.response === 'accept')
+  const totalReplies = replies.length + publicSubmissions.length
   const guestTotal = attendingHouseholds.reduce((total, reply) => total + (reply.guest_count ?? 0), 0)
+    + publicAttending.reduce((total, submission) => total + submission.wedding_public_rsvp_attendees.length, 0)
 
   async function createInvite() {
     setPending(true)
@@ -151,8 +163,8 @@ export function AdminDashboard({ adminEmail, invitations, uploads, hasLoadError 
 
       <section className="admin-stats" aria-label="Wedding response summary">
         <article className="admin-stat"><span>Household links</span><strong>{invitations.length}</strong></article>
-        <article className="admin-stat"><span>Replies locked</span><strong>{replies.length}</strong></article>
-        <article className="admin-stat"><span>Attending households</span><strong>{attendingHouseholds.length}</strong></article>
+        <article className="admin-stat"><span>Replies received</span><strong>{totalReplies}</strong></article>
+        <article className="admin-stat"><span>Accepted replies</span><strong>{attendingHouseholds.length + publicAttending.length}</strong></article>
         <article className="admin-stat"><span>Guests attending</span><strong>{guestTotal}</strong></article>
         <article className="admin-stat"><span>Memories received</span><strong>{uploads.filter((upload) => upload.status === 'uploaded').length}</strong></article>
       </section>
@@ -206,7 +218,7 @@ export function AdminDashboard({ adminEmail, invitations, uploads, hasLoadError 
 
       <section className="admin-card" aria-labelledby="replies-title">
         <div className="admin-card-heading">
-          <div><p className="eyebrow">One response per link</p><h2 id="replies-title">Guest replies</h2><p>Repeated names are allowed; each row is tied to its private household invitation.</p></div>
+          <div><p className="eyebrow">Public and private replies</p><h2 id="replies-title">Guest replies</h2><p>Every attendee name is listed individually alongside their response.</p></div>
         </div>
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -220,7 +232,15 @@ export function AdminDashboard({ adminEmail, invitations, uploads, hasLoadError 
                   <td>{reply.response === 'decline' ? reply.decline_reason : formatDate(reply.created_at)}</td>
                 </tr>
               ))}
-              {replies.length === 0 && <tr><td colSpan={4} className="admin-empty">No replies have been received yet.</td></tr>}
+              {publicSubmissions.flatMap((submission) => submission.wedding_public_rsvp_attendees.map((attendee, index) => (
+                <tr key={`${submission.id}-${index}`}>
+                  <td>{attendee.guest_name}</td>
+                  <td><span className={`status-pill ${submission.response === 'accept' ? 'status-locked' : 'status-revoked'}`}>{submission.response === 'accept' ? 'Accepted' : 'Declined'}</span></td>
+                  <td>{submission.response === 'accept' ? submission.wedding_public_rsvp_attendees.length : '—'}</td>
+                  <td>{submission.response === 'decline' ? submission.decline_reason : formatDate(submission.created_at)}</td>
+                </tr>
+              )))}
+              {totalReplies === 0 && <tr><td colSpan={4} className="admin-empty">No replies have been received yet.</td></tr>}
             </tbody>
           </table>
         </div>

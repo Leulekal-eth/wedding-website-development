@@ -134,6 +134,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .form-field textarea { min-height: 92px; resize: vertical; }
 .form-field input::placeholder, .form-field textarea::placeholder { color: #9a9186; }
 .form-field input:focus-visible, .form-field select:focus-visible, .form-field textarea:focus-visible { outline: 2px solid #9a7842; outline-offset: 2px; }
+.guest-name-row { display: flex; align-items: center; gap: 9px; }
+.guest-name-row input { min-width: 0; flex: 1; }
+.guest-name-add, .guest-name-remove { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #d9cfbd; background: #fffdfa; color: #71572f; cursor: pointer; }
+.guest-name-add { justify-self: start; min-height: 40px; padding: 0 13px; font-size: 11px; }
+.guest-name-remove { width: 42px; height: 42px; flex: 0 0 auto; }
+.guest-name-add:hover:not(:disabled), .guest-name-remove:hover:not(:disabled) { border-color: #9a7842; background: #faf7f0; }
+.guest-name-add:focus-visible, .guest-name-remove:focus-visible { outline: 2px solid #9a7842; outline-offset: 2px; }
+.guest-name-add:disabled, .guest-name-remove:disabled { cursor: not-allowed; opacity: .55; }
 .reply-options { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
 .reply-options legend { margin-bottom: 10px; }
 .reply-choice { position: relative; display: flex; align-items: center; gap: 13px; min-height: 70px; padding: 13px 14px; border: 1px solid #ded5c5; background: #fff; cursor: pointer; transition: border-color .2s ease, background .2s ease; }
