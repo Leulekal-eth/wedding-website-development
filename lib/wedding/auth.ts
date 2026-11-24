@@ -6,7 +6,7 @@ export function isSameOriginRequest(request: Request) {
   const origin = request.headers.get('origin')
   if (origin) {
     try {
-      return new URL(origin).origin === new URL(request.url).origin
+      if (new URL(origin).origin === new URL(request.url).origin) return true
     } catch {
       return false
     }
