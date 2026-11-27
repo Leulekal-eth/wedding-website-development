@@ -160,6 +160,16 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
             </figure>
           </section>
 
+          <section className="incense-film-section" aria-labelledby="incense-film-title">
+            <p className="eyebrow">A moment from the liturgy</p>
+            <h2 id="incense-film-title">An offering of prayer</h2>
+            <p>Watch an Orthodox priest swing the censer as incense rises in prayer.</p>
+            <a href="https://www.pexels.com/video/a-priest-swinging-an-incense-burner-in-a-church-10628779/" target="_blank" rel="noreferrer">
+              Watch the incense offering <ArrowRight size={15} aria-hidden="true" />
+            </a>
+            <span>Footage by Ron Lach via Pexels</span>
+          </section>
+
           <section className="details-section" id="details" aria-labelledby="details-title">
             <div className="details-photo" role="img" aria-label="Ornate church dome illuminated by warm golden light" />
             <div className="details-panel">
