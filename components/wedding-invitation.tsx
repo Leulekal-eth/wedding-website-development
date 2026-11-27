@@ -123,7 +123,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
                 Rekik
               </h1>
               <p className="hero-formal-names">Deacon Engineer Atnatewos Mulugeta <span>&amp;</span> Doctor Rekik Fikru</p>
-              <p className="hero-amharic-names" lang="am">ዲያቆን ኢንጂነር አናቲዎስ እና ዶክተር ረቂቅ ፍቅሩ</p>
+              <p className="hero-amharic-names" lang="am">ዲያቆን ኢንጂነር አትናቲዎስ እና ዶክተር ረቂቅ ፍቅሩ</p>
               <div className="hero-rule"><span /></div>
               <p className="hero-invitation">We would be honored to welcome you and your spouse to witness our vows and share in the joy of this sacred celebration.</p>
               <a href="#details" className="hero-date-link">
