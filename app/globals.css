@@ -83,10 +83,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .hero-shade { background: linear-gradient(90deg, rgba(25, 12, 15, .82), rgba(25, 12, 15, .46) 55%, rgba(25, 12, 15, .2)), linear-gradient(0deg, rgba(25, 12, 15, .54), transparent 36%); }
 .hero-copy { width: min(1100px, calc(100% - 24px)); padding: 110px 0 92px; text-align: center; }
 .hero-eyebrow { color: #ead7b2; font-family: 'Noto Sans Ethiopic', 'Nyala', var(--font-sans); font-size: 15px; letter-spacing: .06em; }
-.hero h1 { display: flex; flex-wrap: nowrap; justify-content: center; align-items: baseline; gap: .2em; margin: 22px 0 18px; font: 400 clamp(40px, 10.5vw, 112px)/1 var(--font-serif); letter-spacing: -.04em; white-space: nowrap; }
+.hero h1 { display: flex; flex-wrap: nowrap; justify-content: center; align-items: baseline; gap: .2em; margin: 22px 0 18px; font: 400 clamp(20px, 6vw, 72px)/1 var(--font-serif); letter-spacing: -.02em; white-space: nowrap; }
 .hero-ampersand { color: var(--gold); font: italic 400 .7em/1 var(--font-serif); letter-spacing: 0; }
-.hero-formal-names { margin: 0; color: rgba(255, 248, 237, .86); font: 400 clamp(12px, 1.5vw, 15px)/1.8 var(--font-serif); letter-spacing: .025em; }
-.hero-formal-names span { padding: 0 7px; color: var(--gold); }
 .hero-rule { position: relative; width: 180px; height: 1px; margin: 28px auto 22px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
 .hero-rule span { position: absolute; width: 6px; height: 6px; top: -2.5px; left: calc(50% - 3px); background: var(--gold); transform: rotate(45deg); }
 .hero-invitation { max-width: 470px; margin: 0 auto; color: rgba(255, 248, 237, .8); font: italic 17px/1.75 var(--font-serif); }
@@ -192,7 +190,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .hero-photo { background: none; }
 .details-section, .rsvp-section, .media-section { background: transparent; }
 .site-footer { background: transparent; border-top: 1px solid rgba(246, 234, 210, .14); }
-.section-intro .eyebrow, .details-panel .eyebrow, .rsvp-section .eyebrow, .media-section .eyebrow, .sacred-heading .eyebrow { color: var(--gold); }
+.section-intro .eyebrow, .details-panel .eyebrow, .rsvp-section .eyebrow, .media-section .eyebrow { color: var(--gold); }
 .event-fact { border-top-color: rgba(246, 234, 210, .14); color: var(--gold); }
 .event-fact div span, .details-note, .form-preview-note, .reply-choice small, .field-hint { color: #bfae91; }
 .details-note { margin-top: 18px; }
@@ -232,9 +230,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .centerpiece-card figcaption { padding: 14px 6px 6px; color: var(--muted-ink); font: italic 14px var(--font-serif); text-align: center; }
 
 .sacred-showcase { max-width: 1180px; margin: 0 auto; padding: 40px clamp(24px, 7vw, 96px) 112px; }
-.sacred-heading { display: grid; justify-items: center; gap: 16px; margin-bottom: clamp(40px, 6vw, 72px); text-align: center; }
-.sacred-heading .eyebrow { font-family: 'Noto Sans Ethiopic', 'Nyala', var(--font-sans); font-size: 14px; letter-spacing: .06em; text-transform: none; }
-.sacred-heading h2 { margin: 0; font: 400 clamp(32px, 4vw, 47px)/1.2 'Noto Sans Ethiopic', 'Nyala', var(--font-serif); letter-spacing: -.01em; }
 .sacred-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(20px, 4vw, 56px); }
 .sacred-card { margin: 0; padding: 12px; border: 1px solid var(--glass-edge); border-radius: 24px; background: var(--glass-fill); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12), 0 30px 70px rgba(0, 0, 0, .4); animation: sacred-float 8s ease-in-out infinite; }
 .sacred-card-offset { margin-top: clamp(48px, 8vw, 110px); animation-delay: -4s; }
@@ -242,7 +237,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .sacred-card img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; filter: grayscale(calc(var(--graphic-progress, 0) * .9)) sepia(calc(var(--graphic-progress, 0) * .6)) contrast(calc(1 + var(--graphic-progress, 0) * .35)); transform: scale(calc(1 + var(--graphic-progress, 0) * .06)); }
 .graphic-image::before { position: absolute; inset: 0; z-index: 1; content: ''; pointer-events: none; opacity: calc(var(--graphic-progress, 0) * .9); background: repeating-linear-gradient(135deg, rgba(231, 216, 185, .32) 0 1px, transparent 1px 9px), linear-gradient(180deg, rgba(53, 25, 31, .28), rgba(10, 7, 5, .6)); }
 .graphic-image::after { position: absolute; inset: 14px; z-index: 1; content: ''; pointer-events: none; border: 1px solid rgba(231, 216, 185, .85); border-radius: 10px; opacity: var(--graphic-progress, 0); transform: scale(calc(1.04 - var(--graphic-progress, 0) * .04)); }
-.sacred-card figcaption { padding: 14px 6px 6px; color: var(--muted-ink); font: 400 15px/1.5 'Noto Sans Ethiopic', 'Nyala', var(--font-serif); text-align: center; }
 @keyframes sacred-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -12px, 0); } }
 .sacred-verses { display: grid; max-width: 720px; margin: clamp(48px, 7vw, 88px) auto 0; gap: 34px; text-align: center; }
 .sacred-verse { margin: 0; }
@@ -301,8 +295,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .hero-photo { background-position: 54% center; }
   .hero-shade { background: linear-gradient(90deg, rgba(25, 12, 15, .76), rgba(25, 12, 15, .38)), linear-gradient(0deg, rgba(25, 12, 15, .58), transparent 40%); }
   .hero-copy { padding: 100px 0 85px; }
-  .hero-formal-names { max-width: 320px; margin: 0 auto; }
-  .hero-amharic-names { font-size: 15px; }
+    .hero-amharic-names { font-size: 15px; }
   .hero-invitation { max-width: 330px; font-size: 16px; }
   .rsvp-form { padding: 18px; }
   .hero-date-link { font-size: 9px; letter-spacing: .12em; }

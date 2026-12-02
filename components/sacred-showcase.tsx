@@ -2,22 +2,15 @@ import { ScrollGraphic } from './scroll-graphic'
 import { ScrollReveal } from './scroll-reveal'
 
 // Sacred symbols and scripture stay in Amharic in every language mode.
-const sacredHeading = {
-  eyebrow: 'ቅዱሳን ምልክቶች',
-  title: 'አክሊል፣ ቀለበትና ሕያው ቃል',
-}
-
 const sacredPhotos = [
   {
     src: '/images/sacred-crowns.jpeg',
     alt: 'Embroidered gold crowns with wedding rings and scripture slips on a wooden table',
-    caption: 'የቃል ኪዳኑ አክሊላት',
     offset: false,
   },
   {
     src: '/images/sacred-rings.jpeg',
     alt: 'Two gold wedding rings resting beside printed scripture slips on a wooden table',
-    caption: 'ቀለበቶችና የምንጠብቀው ቃል',
     offset: true,
   },
 ]
@@ -28,12 +21,7 @@ const scriptureVerses = [
 
 export function SacredShowcase() {
   return (
-    <section className="sacred-showcase" aria-labelledby="sacred-title" lang="am">
-      <div className="sacred-heading">
-        <p className="eyebrow">{sacredHeading.eyebrow}</p>
-        <h2 id="sacred-title">{sacredHeading.title}</h2>
-      </div>
-
+    <section className="sacred-showcase" aria-label="ቅዱሳን ምልክቶች" lang="am">
       <div className="sacred-grid">
         {sacredPhotos.map((photo) => (
           <ScrollReveal key={photo.src}>
@@ -42,7 +30,6 @@ export function SacredShowcase() {
                 <div className="graphic-image">
                   <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
                 </div>
-                <figcaption>{photo.caption}</figcaption>
               </figure>
             </ScrollGraphic>
           </ScrollReveal>
