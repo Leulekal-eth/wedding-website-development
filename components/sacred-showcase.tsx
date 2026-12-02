@@ -21,7 +21,7 @@ const scriptureVerses = [
 
 export function SacredShowcase() {
   return (
-    <section className="sacred-showcase" aria-label="ቅዱሳን ምልክቶች" lang="am">
+    <section className="sacred-showcase" lang="am">
       <div className="sacred-grid">
         {sacredPhotos.map((photo) => (
           <ScrollReveal key={photo.src}>
