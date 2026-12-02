@@ -129,13 +129,13 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
           <section className="hero" id="top" aria-labelledby="hero-title">
             <div className="hero-shade" aria-hidden="true" />
             <div className="hero-copy">
-              <p className="eyebrow hero-eyebrow">{t('heroEyebrow')}</p>
+              <p className="eyebrow hero-eyebrow" lang="am">{t('heroEyebrow')}</p>
               <h1 id="hero-title">
-                Atnatewos
+                <span>Atnatewos</span>
                 <span className="hero-ampersand">&amp;</span>
-                Rekik
+                <span>Rekik</span>
               </h1>
-              <p className="hero-formal-names">Deacon Engineer Atnatewos Mulugeta <span>&amp;</span> Doctor Rekik Fikru</p>
+              <p className="hero-formal-names">Dn Eng Atnatewos <span>&amp;</span> Dr Rekik</p>
               <p className="hero-amharic-names" lang="am">ዲያቆን ኢንጂነር አትናቲዎስ እና ዶክተር ረቂቅ ፍቅሩ</p>
               <div className="hero-rule"><span /></div>
               <p className="hero-invitation">{t('heroInvitation')}</p>
@@ -160,7 +160,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
             <CenterpieceCard caption={t('centerpieceCaption')} />
           </section>
 
-          <SacredShowcase language={language} />
+          <SacredShowcase />
 
           <section className="details-section" id="details" aria-labelledby="details-title">
             <div className="details-photo" role="img" aria-label="Ornate church dome illuminated by warm golden light" />
