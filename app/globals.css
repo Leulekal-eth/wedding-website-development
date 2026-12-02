@@ -182,6 +182,97 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .site-footer p, .site-footer > span:last-child { margin: 0; color: rgba(239, 226, 203, .72); font: italic 12px var(--font-serif); }
 .site-footer > span:last-child { margin-top: 4px; font: 9px var(--font-sans); letter-spacing: .15em; text-transform: uppercase; }
 
+/* Main invitation: dark frosted glass over the ambient incense film */
+.main-site { --ink: #f6ead2; --muted-ink: #cbb99b; --glass-fill: rgba(12, 8, 6, .5); --glass-edge: rgba(246, 234, 210, .16); position: relative; isolation: isolate; background: #0a0705; color: var(--ink); }
+.main-site[lang='am'] { font-family: 'Noto Sans Ethiopic', 'Nyala', var(--font-sans); }
+.incense-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, rgba(217, 119, 6, .18), transparent 60%), #0a0705; }
+.incense-video { width: 100%; height: 100%; object-fit: cover; opacity: .5; }
+.incense-vignette { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 7, 5, .82), rgba(10, 7, 5, .7) 50%, rgba(10, 7, 5, .92)); }
+.hero { background: transparent; }
+.hero-photo { background: none; }
+.details-section, .rsvp-section, .media-section { background: transparent; }
+.site-footer { background: transparent; border-top: 1px solid rgba(246, 234, 210, .14); }
+.section-intro .eyebrow, .details-panel .eyebrow, .rsvp-section .eyebrow, .media-section .eyebrow, .sacred-heading .eyebrow { color: var(--gold); }
+.event-fact { border-top-color: rgba(246, 234, 210, .14); color: var(--gold); }
+.event-fact div span, .details-note, .form-preview-note, .reply-choice small, .field-hint { color: #bfae91; }
+.details-note { margin-top: 18px; }
+.church-map-link:hover { color: var(--gold-soft); }
+.map-link-label { color: var(--gold); }
+.details-panel { background: var(--glass-fill); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12); }
+.rsvp-form { border-color: var(--glass-edge); background: var(--glass-fill); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12), 0 30px 80px rgba(0, 0, 0, .4); }
+.form-field label, .reply-options legend { color: #e7d5b0; }
+.form-field input, .form-field select, .form-field textarea { border-color: rgba(246, 234, 210, .2); background: rgba(10, 7, 5, .55); color: var(--ink); }
+.form-field input::placeholder, .form-field textarea::placeholder { color: #9c8f7c; }
+.guest-name-add, .guest-name-remove { border-color: rgba(246, 234, 210, .2); background: rgba(10, 7, 5, .4); color: #e7d5b0; }
+.guest-name-add:hover:not(:disabled), .guest-name-remove:hover:not(:disabled) { border-color: var(--gold); background: rgba(200, 169, 107, .12); }
+.reply-choice { border-color: rgba(246, 234, 210, .2); background: rgba(10, 7, 5, .4); }
+.reply-choice:hover, .reply-choice.is-selected { border-color: var(--gold); background: rgba(200, 169, 107, .14); }
+.choice-mark { border-color: rgba(246, 234, 210, .45); }
+.reply-choice.is-selected .choice-mark { border-color: var(--gold); background: var(--gold); color: #0a0705; }
+.rsvp-submit { border-color: var(--gold); background: var(--gold); color: #0a0705; }
+.rsvp-submit:hover:not(:disabled) { background: #e2c896; }
+.form-feedback { margin: 0; font: italic 13px/1.6 var(--font-serif); text-align: center; }
+.form-feedback-error { color: #f2b8a6; }
+.media-guidelines { border-color: var(--glass-edge); background: var(--glass-fill); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+.media-guidelines strong { color: var(--gold); }
+.media-guidelines p { color: var(--muted-ink); }
+.media-closed-note { max-width: 560px; margin: 18px 0 0; color: var(--muted-ink); font: italic 14px/1.7 var(--font-serif); }
+
+.header-actions { display: flex; align-items: center; gap: 10px; }
+.language-toggle { display: inline-flex; padding: 3px; border: 1px solid rgba(231, 216, 185, .5); border-radius: 999px; background: rgba(33, 16, 19, .55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.language-toggle button { min-width: 44px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff8ed; font: 600 10px var(--font-sans); letter-spacing: .14em; cursor: pointer; transition: background .25s ease, color .25s ease; }
+.language-toggle button[lang='am'] { font-family: 'Noto Sans Ethiopic', 'Nyala', serif; font-size: 12px; letter-spacing: 0; }
+.language-toggle button:hover:not([aria-pressed='true']) { background: rgba(200, 169, 107, .18); }
+.language-toggle button[aria-pressed='true'] { background: var(--gold); color: #0a0705; }
+
+.centerpiece-section { display: grid; max-width: 1180px; margin: 0 auto; padding: 112px clamp(24px, 7vw, 96px) 40px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(32px, 6vw, 96px); }
+.centerpiece-section .section-copy { max-width: 420px; }
+.centerpiece-card { position: relative; margin: 0; padding: 12px; border: 1px solid var(--glass-edge); border-radius: 26px; background: var(--glass-fill); backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .14), 0 40px 90px rgba(0, 0, 0, .45); transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform .6s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+.centerpiece-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 18px; }
+.centerpiece-card figcaption { padding: 14px 6px 6px; color: var(--muted-ink); font: italic 14px var(--font-serif); text-align: center; }
+
+.sacred-showcase { max-width: 1180px; margin: 0 auto; padding: 40px clamp(24px, 7vw, 96px) 112px; }
+.sacred-heading { display: grid; justify-items: center; gap: 16px; margin-bottom: clamp(40px, 6vw, 72px); text-align: center; }
+.sacred-heading h2 { margin: 0; font: 400 clamp(32px, 4vw, 47px)/1.08 var(--font-serif); letter-spacing: -.035em; }
+.sacred-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(20px, 4vw, 56px); }
+.sacred-card { margin: 0; padding: 12px; border: 1px solid var(--glass-edge); border-radius: 24px; background: var(--glass-fill); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12), 0 30px 70px rgba(0, 0, 0, .4); animation: sacred-float 8s ease-in-out infinite; }
+.sacred-card-offset { margin-top: clamp(48px, 8vw, 110px); animation-delay: -4s; }
+.sacred-card img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
+.sacred-card:hover img { transform: scale(1.04); }
+.sacred-card figcaption { padding: 14px 6px 6px; color: var(--muted-ink); font: italic 14px var(--font-serif); text-align: center; }
+@keyframes sacred-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -12px, 0); } }
+.sacred-verses { display: grid; max-width: 720px; margin: clamp(48px, 7vw, 88px) auto 0; gap: 34px; text-align: center; }
+.sacred-verse { margin: 0; }
+.sacred-verse blockquote { margin: 0; }
+.sacred-verse p { margin: 0; color: #f3e3c4; font: 400 clamp(17px, 2.2vw, 20px)/1.9 'Noto Sans Ethiopic', 'Nyala', serif; }
+.sacred-verse figcaption { margin-top: 10px; color: var(--gold); font: 600 12px 'Noto Sans Ethiopic', 'Nyala', serif; letter-spacing: .04em; }
+
+.reveal { opacity: 0; transform: translate3d(0, 32px, 0); transition: opacity 1s ease, transform 1s cubic-bezier(.2, .8, .2, 1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+.reply-toast { position: fixed; z-index: 50; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(92vw, 520px); padding: 12px 12px 12px 16px; transform: translateX(-50%); border: 1px solid rgba(231, 216, 185, .4); border-radius: 999px; background: rgba(20, 12, 9, .8); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); color: #fff8ed; font: 400 14px/1.5 var(--font-serif); animation: toast-rise .5s cubic-bezier(.2, .8, .2, 1); }
+.reply-toast svg { flex: 0 0 auto; color: var(--gold); }
+.reply-toast button { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 50%; background: rgba(246, 234, 210, .12); color: #fff8ed; cursor: pointer; }
+@keyframes toast-rise { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 900px) {
+  .centerpiece-section { grid-template-columns: 1fr; }
+  .centerpiece-card { width: 100%; max-width: 520px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .sacred-grid { grid-template-columns: 1fr; }
+  .sacred-card-offset { margin-top: 0; }
+  .header-actions { gap: 6px; }
+  .language-toggle button { min-width: 36px; padding: 0 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .incense-video { display: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .sacred-card { animation: none; }
+  .centerpiece-card { transform: none; transition: none; }
+  .reply-toast { animation: none; }
+}
+
 @media (max-width: 900px) {
   .celebration-section { grid-template-columns: 1fr 1fr; }
   .section-intro { grid-column: 1 / -1; max-width: 650px; }
