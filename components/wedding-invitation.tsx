@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, CalendarDays, Clock3, MapPin, Volume2, VolumeX } from 'lucide-react'
+import { ArrowDown, CalendarDays, Clock3, MapPin, Volume2, VolumeX } from 'lucide-react'
 import { WeddingRSVPPreview } from './wedding-rsvp-preview'
 import { WeddingMediaUpload } from './wedding-media-upload'
 import { IncenseBackdrop } from './incense-backdrop'
@@ -35,7 +35,7 @@ function formatLocalDateTime(date: Date, timeZone: string, locale: string) {
 export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: UploadWindowState }) {
   const [entered, setEntered] = useState(false)
   const [introState, setIntroState] = useState<'checking' | 'playing' | 'done'>('checking')
-  const enterButtonRef = useRef<HTMLButtonElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
   const [language, setLanguage] = useState<Language>('en')
   const [isMuted, setIsMuted] = useState(false)
   const [audioError, setAudioError] = useState(false)
@@ -44,13 +44,20 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
 
   useEffect(() => {
     setGuestTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
-    setIntroState(hasSeenRoyalIntro() ? 'done' : 'playing')
+    if (hasSeenRoyalIntro()) {
+      setIntroState('done')
+      setEntered(true)
+      setIsMuted(true)
+    } else {
+      setIntroState('playing')
+    }
   }, [])
 
   function completeIntro() {
     markRoyalIntroSeen()
     setIntroState('done')
-    requestAnimationFrame(() => enterButtonRef.current?.focus())
+    enterInvitation()
+    requestAnimationFrame(() => heroRef.current?.focus())
   }
 
   function enterInvitation() {
@@ -86,36 +93,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
     <main className="invitation-shell">
       {introState === 'playing' && <RoyalIntro onComplete={completeIntro} />}
       <audio ref={audioRef} src={mezmurAudioUrl} loop preload="none" />
-      {!entered ? (
-        <section className="welcome-screen" aria-labelledby="welcome-title">
-          <div className="welcome-image" aria-hidden="true" />
-          <div className="welcome-vignette" aria-hidden="true" />
-          <div className="welcome-frame">
-            <p className="eyebrow welcome-eyebrow">With gratitude to God</p>
-            <span className="ornament-line" aria-hidden="true" />
-            <h1 id="welcome-title" className="welcome-title">
-              Wedding Invitation
-            </h1>
-            <span className="ornament-line ornament-line-bottom" aria-hidden="true" />
-            <p className="welcome-names">
-              Atnatewos Mulugeta
-              <span>&amp;</span>
-              Rekik Fikru
-            </p>
-            <p className="welcome-date">January 10–11, 2027</p>
-            <button ref={enterButtonRef} className="enter-button" onClick={enterInvitation}>
-              <span>View invitation</span>
-              <ArrowRight aria-hidden="true" size={16} strokeWidth={1.6} />
-            </button>
-          </div>
-          <div className="welcome-audio">
-            <button className="audio-toggle" type="button" aria-pressed={!isMuted} onClick={toggleAudio} aria-label={isMuted ? 'Unmute mezmur' : 'Mute mezmur'}>
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-              <span>{isMuted ? 'Sound off' : 'Sound on'}</span>
-            </button>
-          </div>
-        </section>
-      ) : (
+      {entered && (
         <div className="main-site" lang={language}>
           <IncenseBackdrop />
           <header className="site-header">
@@ -137,7 +115,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
             </div>
           </header>
 
-          <section className="hero" id="top" aria-labelledby="hero-title">
+          <section ref={heroRef} className="hero" id="top" aria-labelledby="hero-title" tabIndex={-1}>
             <div className="hero-shade" aria-hidden="true" />
             <div className="hero-copy">
               <p className="eyebrow hero-eyebrow" lang="am">{t('heroEyebrow')}</p>
