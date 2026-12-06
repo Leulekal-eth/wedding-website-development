@@ -2,17 +2,20 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { preload } from 'react-dom'
-import { Cinzel, Cormorant_Garamond } from 'next/font/google'
+import { Cinzel, Cormorant_Garamond, Noto_Serif_Ethiopic } from 'next/font/google'
 import styles from './royal-intro.module.css'
 
 const caps = Cinzel({ subsets: ['latin'], weight: ['400', '500'], display: 'swap' })
 const serif = Cormorant_Garamond({ subsets: ['latin'], weight: ['500'], display: 'swap' })
+const ethiopic = Noto_Serif_Ethiopic({ subsets: ['ethiopic'], weight: ['400', '500'], display: 'swap' })
 
 const coupleImageSrc = '/images/royal-couple.jpg'
 const introSeenKey = 'royal-intro-seen'
 const closeDelayMs = 1700
 const cornerPath = 'M4 4H70M4 4V70M14 14H50M14 14V50M14 50C14 30 30 14 50 14M26 26c12 0 20 8 20 19 0 9-11 11-15 4-3-5 2-11 7-8'
 const corners = ['tl', 'tr', 'bl', 'br'] as const
+const psalmText = 'እግዚአብሔርን ከእኔ ጋር ታላቅ አድርጉት፥ በአንድነትም ስሙን ከፍ ከፍ እናድርግ።'
+const psalmCitation = 'መዝሙረ ዳዊት 34:3'
 
 export function hasSeenRoyalIntro() {
   try {
@@ -38,7 +41,10 @@ type RoyalIntroProps = {
   onComplete: () => void
 }
 
+type IntroPhase = 'invitation' | 'psalm'
+
 export function RoyalIntro({ onComplete }: RoyalIntroProps) {
+  const [phase, setPhase] = useState<IntroPhase>('invitation')
   const [closing, setClosing] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const closeTimerRef = useRef<number | undefined>(undefined)
@@ -112,6 +118,10 @@ export function RoyalIntro({ onComplete }: RoyalIntroProps) {
     }
   }, [closing])
 
+  function openPsalm() {
+    setPhase('psalm')
+  }
+
   function close() {
     if (closeTimerRef.current !== undefined) return
     setClosing(true)
@@ -124,6 +134,7 @@ export function RoyalIntro({ onComplete }: RoyalIntroProps) {
       style={{
         '--royal-caps': caps.style.fontFamily,
         '--royal-serif': serif.style.fontFamily,
+        '--royal-ethiopic': ethiopic.style.fontFamily,
       } as CSSProperties}
       aria-label="Wedding invitation introduction"
     >
@@ -148,8 +159,6 @@ export function RoyalIntro({ onComplete }: RoyalIntroProps) {
           </svg>
         ))}
 
-        <button className={styles.skip} type="button" onClick={close}>SKIP INTRO</button>
-
         <svg className={styles.cross} viewBox="0 0 48 48" aria-hidden="true">
           <path d="M20 6h8v14h14v8H28v14h-8V28H6v-8h14z" />
           <path d="M24 17l7 7-7 7-7-7z" />
@@ -159,18 +168,32 @@ export function RoyalIntro({ onComplete }: RoyalIntroProps) {
           <circle cx="45" cy="24" r="2.6" />
         </svg>
 
-        <div className={styles.couple} role="img" aria-label="Illustrated bride and groom in royal purple and gold crowns">
-          <i />
-          <b />
-        </div>
+        {phase === 'invitation' ? (
+          <>
+            <div className={styles.couple} role="img" aria-label="Illustrated bride and groom in royal purple and gold crowns">
+              <i />
+              <b />
+            </div>
 
-        <p className={styles.kick}>A ROYAL CELEBRATION OF LOVE</p>
-        <h1 className={styles.names}>
-          Dn. Eng. Atnatewos
-          <em>&amp;</em>
-          Dr. Rekik
-        </h1>
-        <button className={styles.btn} type="button" onClick={close}>OPEN INVITATION</button>
+            <div className={cx(styles.panel, styles.introPanel)}>
+              <p className={styles.kick}>A ROYAL CELEBRATION OF LOVE</p>
+              <h1 className={styles.names}>
+                Dn. Eng. Atnatewos
+                <em>&amp;</em>
+                Dr. Rekik
+              </h1>
+              <button className={styles.btn} type="button" onClick={openPsalm}>OPEN INVITATION</button>
+            </div>
+          </>
+        ) : (
+          <div className={styles.panel}>
+            <p className={styles.psalmText} lang="am">{psalmText}</p>
+            <p className={styles.psalmCitation} lang="am">{psalmCitation}</p>
+            <button className={cx(styles.btn, styles.psalmBtn)} type="button" onClick={close} autoFocus>
+              OPEN INVITATION
+            </button>
+          </div>
+        )}
       </div>
     </section>
   )
