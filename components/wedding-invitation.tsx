@@ -8,6 +8,7 @@ import { IncenseBackdrop } from './incense-backdrop'
 import { LanguageToggle } from './language-toggle'
 import { CenterpieceCard } from './centerpiece-card'
 import { SacredShowcase } from './sacred-showcase'
+import { RoyalIntro, hasSeenRoyalIntro, markRoyalIntroSeen } from './royal-intro'
 import { type UploadWindowState } from '@/lib/wedding/constants'
 import { localeFor, translate, type Language } from '@/lib/wedding/i18n'
 
@@ -33,6 +34,8 @@ function formatLocalDateTime(date: Date, timeZone: string, locale: string) {
 
 export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: UploadWindowState }) {
   const [entered, setEntered] = useState(false)
+  const [introState, setIntroState] = useState<'checking' | 'playing' | 'done'>('checking')
+  const enterButtonRef = useRef<HTMLButtonElement>(null)
   const [language, setLanguage] = useState<Language>('en')
   const [isMuted, setIsMuted] = useState(false)
   const [audioError, setAudioError] = useState(false)
@@ -41,7 +44,14 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
 
   useEffect(() => {
     setGuestTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    setIntroState(hasSeenRoyalIntro() ? 'done' : 'playing')
   }, [])
+
+  function completeIntro() {
+    markRoyalIntroSeen()
+    setIntroState('done')
+    requestAnimationFrame(() => enterButtonRef.current?.focus())
+  }
 
   function enterInvitation() {
     setEntered(true)
@@ -74,6 +84,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
 
   return (
     <main className="invitation-shell">
+      {introState === 'playing' && <RoyalIntro onComplete={completeIntro} />}
       <audio ref={audioRef} src={mezmurAudioUrl} loop preload="none" />
       {!entered ? (
         <section className="welcome-screen" aria-labelledby="welcome-title">
@@ -92,7 +103,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
               Rekik Fikru
             </p>
             <p className="welcome-date">January 10–11, 2027</p>
-            <button className="enter-button" onClick={enterInvitation}>
+            <button ref={enterButtonRef} className="enter-button" onClick={enterInvitation}>
               <span>View invitation</span>
               <ArrowRight aria-hidden="true" size={16} strokeWidth={1.6} />
             </button>
