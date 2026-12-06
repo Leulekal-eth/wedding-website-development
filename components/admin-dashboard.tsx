@@ -232,14 +232,14 @@ export function AdminDashboard({ adminEmail, invitations, publicSubmissions, upl
                   <td>{reply.response === 'decline' ? reply.decline_reason : formatDate(reply.created_at)}</td>
                 </tr>
               ))}
-              {publicSubmissions.flatMap((submission) => submission.wedding_public_rsvp_attendees.map((attendee, index) => (
-                <tr key={`${submission.id}-${index}`}>
-                  <td>{attendee.guest_name}</td>
+              {publicSubmissions.map((submission) => (
+                <tr key={submission.id}>
+                  <td>{submission.wedding_public_rsvp_attendees.map((attendee) => attendee.guest_name).join(', ')}</td>
                   <td><span className={`status-pill ${submission.response === 'accept' ? 'status-locked' : 'status-revoked'}`}>{submission.response === 'accept' ? 'Accepted' : 'Declined'}</span></td>
                   <td>{submission.response === 'accept' ? submission.wedding_public_rsvp_attendees.length : '—'}</td>
                   <td>{submission.response === 'decline' ? submission.decline_reason : formatDate(submission.created_at)}</td>
                 </tr>
-              )))}
+              ))}
               {totalReplies === 0 && <tr><td colSpan={4} className="admin-empty">No replies have been received yet.</td></tr>}
             </tbody>
           </table>
