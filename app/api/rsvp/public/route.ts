@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     if (existing) return successResponse(200)
     return json({ error: 'This reply has already been submitted.' }, 409)
   }
+  if (error?.code === '22023') return json({ error: 'Please review the guest names and reply and try again.' }, 400)
   if (error) return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
 
   return successResponse(201)

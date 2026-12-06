@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
   if (error?.message.includes('invitation_unavailable')) {
     return json({ error: 'This household invitation has already been used or is no longer valid.' }, 409)
   }
+  if (error?.code === '22023') return json({ error: 'Please review the reply and try again.' }, 400)
   if (error) return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
 
   return json({ ok: true }, 201)
