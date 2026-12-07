@@ -8,7 +8,7 @@ import { IncenseBackdrop } from './incense-backdrop'
 import { LanguageToggle } from './language-toggle'
 import { CenterpieceCard } from './centerpiece-card'
 import { SacredShowcase } from './sacred-showcase'
-import { RoyalIntro, hasSeenRoyalIntro, markRoyalIntroSeen } from './royal-intro'
+import { RoyalIntro } from './royal-intro'
 import { type UploadWindowState } from '@/lib/wedding/constants'
 import { localeFor, translate, type Language } from '@/lib/wedding/i18n'
 
@@ -44,17 +44,10 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
 
   useEffect(() => {
     setGuestTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
-    if (hasSeenRoyalIntro()) {
-      setIntroState('done')
-      setEntered(true)
-      setIsMuted(true)
-    } else {
-      setIntroState('playing')
-    }
+    setIntroState('playing')
   }, [])
 
   function completeIntro() {
-    markRoyalIntroSeen()
     setIntroState('done')
     enterInvitation()
     requestAnimationFrame(() => heroRef.current?.focus())

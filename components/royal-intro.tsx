@@ -10,28 +10,11 @@ const serif = Cormorant_Garamond({ subsets: ['latin'], weight: ['500'], display:
 const ethiopic = Noto_Serif_Ethiopic({ subsets: ['ethiopic'], weight: ['400', '500'], display: 'swap' })
 
 const coupleImageSrc = '/images/royal-couple.jpg'
-const introSeenKey = 'royal-intro-seen'
 const closeDelayMs = 1700
 const cornerPath = 'M4 4H70M4 4V70M14 14H50M14 14V50M14 50C14 30 30 14 50 14M26 26c12 0 20 8 20 19 0 9-11 11-15 4-3-5 2-11 7-8'
 const corners = ['tl', 'tr', 'bl', 'br'] as const
 const psalmText = 'እግዚአብሔርን ከእኔ ጋር ታላቅ አድርጉት፥ በአንድነትም ስሙን ከፍ ከፍ እናድርግ።'
 const psalmCitation = 'መዝሙረ ዳዊት 34:3'
-
-export function hasSeenRoyalIntro() {
-  try {
-    return window.sessionStorage.getItem(introSeenKey) === 'true'
-  } catch {
-    return false
-  }
-}
-
-export function markRoyalIntroSeen() {
-  try {
-    window.sessionStorage.setItem(introSeenKey, 'true')
-  } catch {
-    // Storage can be unavailable in private browsing; the intro then simply replays next time.
-  }
-}
 
 function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(' ')
