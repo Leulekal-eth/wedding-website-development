@@ -116,7 +116,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
                 <span className="hero-ampersand">&amp;</span>
                 <span>Dr Rekik</span>
               </h1>
-              <p className="hero-amharic-names" lang="am">ዲያቆን ኢንጂነር አትናቲዎስ እና ዶክተር ረቂቅ ፍቅሩ</p>
+              <p className="hero-amharic-names" lang="am">ዲያቆን ኢንጂነር አትናቴዎስ እና ዶክተር ረቂቅ ፍቅሩ</p>
               <div className="hero-rule"><span /></div>
               <p className="hero-invitation">{t('heroInvitation')}</p>
               <a href="#details" className="hero-date-link">
