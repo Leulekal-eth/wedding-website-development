@@ -7,15 +7,17 @@ export function WeddingDateCalendar({
   date,
   language,
   caption,
+  highlightDay,
 }: {
   date: Date
   language: Language
   caption: string
+  highlightDay?: number
 }) {
   const locale = localeFor(language)
   const year = date.getUTCFullYear()
   const monthIndex = date.getUTCMonth()
-  const eventDay = date.getUTCDate()
+  const eventDay = highlightDay ?? date.getUTCDate()
   const eventIsoDate = new Date(Date.UTC(year, monthIndex, eventDay)).toISOString().slice(0, 10)
   const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
   const leadingBlanks = new Date(Date.UTC(year, monthIndex, 1)).getUTCDay()
