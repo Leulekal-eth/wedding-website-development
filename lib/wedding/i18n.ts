@@ -15,7 +15,7 @@ const englishCopy = {
   audioError: 'Mezmur playback could not start. Please use the sound control to try again.',
   heroEyebrow: 'ከብካብ',
   heroInvitation: 'We would be honored to welcome you and your spouse to witness our vows and share in the joy of this sacred celebration.',
-    heroDate: 'ጥር 2፣ 2027',
+    heroDate: 'JANUARY 10 ፣ 2027',
   dateSpotlightLabel: 'Save the date',
   dateSpotlightValue: 'Sunday, January 10',
   venueLinkLabel: 'View the church & map',
