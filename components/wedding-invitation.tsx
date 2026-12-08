@@ -149,7 +149,7 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
               <h2 id="details-title">{t('detailsTitle')}</h2>
               <p className="details-lede">{t('detailsLede')}</p>
               <div className="date-spotlight">
-                <WeddingDateCalendar date={ceremonyStart} language={language} caption={t('calendarCaption')} highlightDay={language === 'am' ? 2 : undefined} />
+                <WeddingDateCalendar date={ceremonyStart} language={language} caption={t('calendarCaption')} />
                 <div className="date-spotlight-copy">
                   <span>{t('dateSpotlightLabel')}</span>
                   <strong>{t('dateSpotlightValue')}</strong>
