@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { getWeddingAdminUser, isSameOriginRequest } from '@/lib/wedding/auth'
+import { callGuestSheet } from '@/lib/wedding/guest-sheet'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -15,16 +15,13 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     return NextResponse.json({ error: 'Invitation not found.' }, { status: 404, headers })
   }
 
-  const { data, error } = await createAdminClient()
-    .from('wedding_invitation_links')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('id', id)
-    .is('revoked_at', null)
-    .select('id')
-    .maybeSingle()
-
-  if (error) return NextResponse.json({ error: 'The household link could not be revoked.' }, { status: 500, headers })
-  if (!data) return NextResponse.json({ error: 'Invitation not found.' }, { status: 404, headers })
+  let revoked: { id: string } | null
+  try {
+    revoked = await callGuestSheet<{ id: string } | null>('revokeInvitation', { id })
+  } catch {
+    return NextResponse.json({ error: 'The household link could not be revoked.' }, { status: 500, headers })
+  }
+  if (!revoked) return NextResponse.json({ error: 'Invitation not found.' }, { status: 404, headers })
 
   return NextResponse.json({ ok: true }, { headers })
 }

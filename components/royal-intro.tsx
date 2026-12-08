@@ -161,9 +161,9 @@ export function RoyalIntro({ onComplete }: RoyalIntroProps) {
             <div className={cx(styles.panel, styles.introPanel)}>
               <p className={styles.kick}>A ROYAL CELEBRATION OF LOVE</p>
               <h1 className={styles.names}>
-                Dn. Eng. Atnatewos
+                Dn Eng Atnatewos
                 <em>&amp;</em>
-                Dr. Rekik
+                Dr Rekik
               </h1>
               <button className={styles.btn} type="button" onClick={openPsalm}>OPEN INVITATION</button>
             </div>

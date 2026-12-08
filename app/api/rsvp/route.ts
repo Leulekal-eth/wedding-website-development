@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
+import { GuestSheetError, callGuestSheet } from '@/lib/wedding/guest-sheet'
 import { hashInvitationToken, isInvitationTokenFormat } from '@/lib/wedding/tokens'
 
 export const runtime = 'nodejs'
@@ -37,19 +37,23 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Please include a brief reason for declining.' }, 400)
   }
 
-  const { error } = await createAdminClient().rpc('submit_wedding_rsvp', {
-    p_token_hash: hashInvitationToken(token),
-    p_guest_name: guestName.trim(),
-    p_response: reply,
-    p_guest_count: count,
-    p_decline_reason: reply === 'decline' ? reason : null,
-  })
-
-  if (error?.message.includes('invitation_unavailable')) {
-    return json({ error: 'This household invitation has already been used or is no longer valid.' }, 409)
+  try {
+    await callGuestSheet('submitHouseholdRsvp', {
+      tokenHash: hashInvitationToken(token),
+      guestName: guestName.trim(),
+      response: reply,
+      guestCount: count,
+      declineReason: reply === 'decline' ? reason : null,
+    })
+  } catch (error) {
+    if (error instanceof GuestSheetError && error.code === 'invitation_unavailable') {
+      return json({ error: 'This household invitation has already been used or is no longer valid.' }, 409)
+    }
+    if (error instanceof GuestSheetError && error.code === 'invalid_input') {
+      return json({ error: 'Please review the reply and try again.' }, 400)
+    }
+    return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
   }
-  if (error?.code === '22023') return json({ error: 'Please review the reply and try again.' }, 400)
-  if (error) return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
 
   return json({ ok: true }, 201)
 }

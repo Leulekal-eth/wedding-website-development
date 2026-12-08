@@ -1,23 +1,21 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, CalendarDays, Clock3, MapPin, Volume2, VolumeX } from 'lucide-react'
+import { ArrowDown, ArrowRight, CalendarDays, Clock3, MapPin, Volume2, VolumeX } from 'lucide-react'
 import { WeddingRSVPPreview } from './wedding-rsvp-preview'
 import { WeddingMediaUpload } from './wedding-media-upload'
+import { WeddingDateCalendar } from './wedding-date-calendar'
 import { IncenseBackdrop } from './incense-backdrop'
 import { LanguageToggle } from './language-toggle'
 import { CenterpieceCard } from './centerpiece-card'
 import { SacredShowcase } from './sacred-showcase'
 import { RoyalIntro } from './royal-intro'
 import { type UploadWindowState } from '@/lib/wedding/constants'
-import { localeFor, translate, type Language } from '@/lib/wedding/i18n'
+import { languageFromSearch, localeFor, translate, type Language } from '@/lib/wedding/i18n'
 
 const mezmurAudioUrl = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/%F0%9F%94%B4_%E1%8A%A0%E1%8B%B2%E1%88%B5_%E1%8B%A8%E1%88%B0%E1%88%AD%E1%8C%8D_%E1%8B%9D%E1%88%9B%E1%88%AC_%E1%88%88%E1%8A%AD%E1%89%A5%E1%88%AD_%E1%8B%AD%E1%88%81%E1%8A%91_%E1%8B%98%E1%88%9B%E1%88%AA%E1%89%B5_%E1%88%B2%E1%88%B5%E1%89%B0%E1%88%AD_%E1%88%95%E1%8B%AD%E1%8B%88%E1%89%B5_%E1%89%B0%E1%8D%88%E1%88%AA__new_serge_Lekeber_yeunue-CzDsbNCoHqeKeFGLDZRXVyPPpryNkO.mp3'
 const ceremonyStart = new Date('2027-01-10T15:00:00+03:00')
-const ceremonyEnd = new Date('2027-01-11T03:00:00+03:00')
-const lunchStart = new Date('2027-01-11T13:30:00+03:00')
-const churchMapUrl = 'https://maps.app.goo.gl/RmWY2d865kPopd7m8'
-const churchName = 'ቶታል ሰፈረ ገነት ቅድስት ሥላሴ ካቴድራል'
+const lunchStart = new Date('2027-01-10T13:30:00+03:00')
 const addisAbabaTimeZone = 'Africa/Addis_Ababa'
 
 function formatLocalDateTime(date: Date, timeZone: string, locale: string) {
@@ -45,6 +43,8 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
   useEffect(() => {
     setGuestTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
     setIntroState('playing')
+    const requestedLanguage = languageFromSearch(window.location.search)
+    if (requestedLanguage) setLanguage(requestedLanguage)
   }, [])
 
   function completeIntro() {
@@ -78,7 +78,6 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
   const locale = localeFor(language)
   const displayZone = guestTimeZone ?? addisAbabaTimeZone
   const localCeremonyStart = formatLocalDateTime(ceremonyStart, displayZone, locale)
-  const localCeremonyEnd = formatLocalDateTime(ceremonyEnd, displayZone, locale)
   const localLunchStart = formatLocalDateTime(lunchStart, displayZone, locale)
   const localTimeFallback = t('localPlaceholder')
 
@@ -149,13 +148,20 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
               <p className="eyebrow">{t('detailsEyebrow')}</p>
               <h2 id="details-title">{t('detailsTitle')}</h2>
               <p className="details-lede">{t('detailsLede')}</p>
+              <div className="date-spotlight">
+                <WeddingDateCalendar date={ceremonyStart} language={language} />
+                <div className="date-spotlight-copy">
+                  <span>{t('dateSpotlightLabel')}</span>
+                  <strong>{t('dateSpotlightValue')}</strong>
+                </div>
+              </div>
               <div className="event-fact">
                 <CalendarDays size={18} strokeWidth={1.4} aria-hidden="true" />
                 <div><span>{t('ceremonyLabel')}</span><strong>{t('ceremonyValue')}</strong></div>
               </div>
               <div className="event-fact">
                 <Clock3 size={18} strokeWidth={1.4} aria-hidden="true" />
-                <div><span>{t('localCeremonyLabel')}</span><strong>{guestTimeZone ? `${localCeremonyStart} – ${localCeremonyEnd}` : localTimeFallback}</strong></div>
+                <div><span>{t('localCeremonyLabel')}</span><strong>{guestTimeZone ? `${localCeremonyStart} ` : localTimeFallback}</strong></div>
               </div>
               <div className="event-fact">
                 <CalendarDays size={18} strokeWidth={1.4} aria-hidden="true" />
@@ -165,10 +171,11 @@ export function WeddingInvitation({ uploadWindowState }: { uploadWindowState: Up
                 <Clock3 size={18} strokeWidth={1.4} aria-hidden="true" />
                 <div><span>{t('localLunchLabel')}</span><strong>{guestTimeZone ? localLunchStart : localTimeFallback}</strong></div>
               </div>
-              <div className="event-fact">
-                <MapPin size={18} strokeWidth={1.4} aria-hidden="true" />
-                <div><span>{t('churchLabel')}</span><a className="church-map-link" href={churchMapUrl} target="_blank" rel="noreferrer">{churchName}<span className="map-link-label">{t('openMap')}</span></a></div>
-              </div>
+              <a className="venue-link" href={`/venue?lang=${language}`}>
+                <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t('venueLinkLabel')}</span>
+                <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
+              </a>
               <p className="details-note">{t('detailsNote')}</p>
               {audioError && <p className="audio-error" role="status">{t('audioError')}</p>}
             </div>

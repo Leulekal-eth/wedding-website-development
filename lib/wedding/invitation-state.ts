@@ -1,24 +1,28 @@
 import 'server-only'
 
-import { createAdminClient } from '@/lib/supabase/admin'
 import { type InvitationState } from '@/lib/wedding/constants'
+import { callGuestSheet } from '@/lib/wedding/guest-sheet'
 import { hashInvitationToken, isInvitationTokenFormat } from '@/lib/wedding/tokens'
+
+export type InvitationLookup = {
+  id: string
+  usedAt: string | null
+  revokedAt: string | null
+}
+
+export function lookupInvitationByToken(token: string) {
+  return callGuestSheet<InvitationLookup | null>('getInvitation', { tokenHash: hashInvitationToken(token) })
+}
 
 export async function getInvitationState(token: string | null): Promise<InvitationState> {
   if (!token) return 'missing'
   if (!isInvitationTokenFormat(token)) return 'invalid'
 
   try {
-    const { data, error } = await createAdminClient()
-      .from('wedding_invitation_links')
-      .select('id, used_at, revoked_at')
-      .eq('token_hash', hashInvitationToken(token))
-      .maybeSingle()
-
-    if (error) return 'unavailable'
-    if (!data) return 'invalid'
-    if (data.revoked_at) return 'revoked'
-    return data.used_at ? 'used' : 'active'
+    const invitation = await lookupInvitationByToken(token)
+    if (!invitation) return 'invalid'
+    if (invitation.revokedAt) return 'revoked'
+    return invitation.usedAt ? 'used' : 'active'
   } catch {
     return 'unavailable'
   }

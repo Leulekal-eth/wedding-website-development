@@ -107,9 +107,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .clock-icon { width: 18px; color: #876c3c; font-size: 20px; line-height: 18px; text-align: center; }
 .details-note { margin: 18px 0 0; color: #796e62; font: italic 13px/1.7 var(--font-serif); }
 .event-fact strong { line-height: 1.7; }
-.church-map-link { display: grid; gap: 8px; color: var(--ink); font: 400 18px/1.7 'Noto Sans Ethiopic', 'Nyala', serif; text-decoration: none; }
-.church-map-link:hover { color: var(--wine); }
-.map-link-label { color: #80683e; font: 600 9px var(--font-sans); letter-spacing: .15em; text-transform: uppercase; }
 .audio-error { margin: 15px 0 0; color: #8b2d32; font-size: 13px; }
 
 .rsvp-section { display: flex; min-height: 370px; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px 72px; background: #f8f5ef; text-align: center; }
@@ -175,8 +172,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .event-fact { border-top-color: rgba(246, 234, 210, .14); color: var(--gold); }
 .event-fact div span, .details-note, .form-preview-note, .reply-choice small, .field-hint { color: #bfae91; }
 .details-note { margin-top: 18px; }
-.church-map-link:hover { color: var(--gold-soft); }
-.map-link-label { color: var(--gold); }
 .details-panel { background: var(--glass-fill); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12); }
 .rsvp-form { border-color: var(--glass-edge); background: var(--glass-fill); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12), 0 30px 80px rgba(0, 0, 0, .4); }
 .form-field label, .reply-options legend { color: #e7d5b0; }
@@ -196,6 +191,34 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .media-guidelines strong { color: var(--gold); }
 .media-guidelines p { color: var(--muted-ink); }
 .media-closed-note { max-width: 560px; margin: 18px 0 0; color: var(--muted-ink); font: italic 14px/1.7 var(--font-serif); }
+
+.date-spotlight { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 0 0 26px; }
+.date-calendar-frame { position: relative; width: 212px; max-width: 100%; margin: 0; padding: 14px; border: 1px solid var(--gold); background: var(--glass-fill); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12), 0 20px 50px rgba(0, 0, 0, .35); }
+.date-calendar-frame::before { position: absolute; inset: 4px; content: ''; pointer-events: none; border: 1px solid var(--glass-edge); }
+.date-calendar { --event-red: #b42318; width: 100%; border-collapse: collapse; table-layout: fixed; color: var(--ink); font-size: 12px; text-align: center; }
+.date-calendar caption { padding-bottom: 10px; color: var(--gold); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.date-calendar th { padding: 0 0 6px; color: var(--muted-ink); font-size: 9px; font-weight: 600; }
+.date-calendar td { height: 30px; padding: 0; vertical-align: middle; }
+.calendar-event-day { display: inline-grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: var(--event-red); color: #fff8ed; font-weight: 700; }
+.date-spotlight-copy { display: grid; flex: 1 1 150px; gap: 8px; min-width: 0; }
+.date-spotlight-copy > span { color: var(--gold); font-size: 9px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.date-spotlight-copy > strong { color: var(--ink); font: 400 21px/1.4 'Noto Sans Ethiopic', 'Nyala', var(--font-serif), serif; }
+.venue-link { display: inline-flex; align-items: center; gap: 12px; margin-top: 8px; padding: 14px 18px; border: 1px solid var(--gold); color: #f5e4c2; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-decoration: none; text-transform: uppercase; transition: background .2s ease, color .2s ease; }
+.venue-link:hover { background: var(--gold); color: #241619; }
+
+.venue-page { min-height: 100svh; }
+.venue-section { max-width: 720px; margin: 0 auto; padding: 150px clamp(22px, 6vw, 48px) 96px; text-align: center; }
+.venue-section h1 { margin: 16px 0 16px; font: 400 clamp(34px, 5vw, 52px)/1.15 'Noto Sans Ethiopic', 'Nyala', var(--font-serif), serif; letter-spacing: -.02em; }
+.venue-copy { max-width: 540px; margin: 0 auto; color: var(--muted-ink); font: italic 16px/1.75 'Noto Sans Ethiopic', 'Nyala', var(--font-serif), serif; }
+.venue-card { display: grid; gap: 22px; margin-top: 40px; padding: clamp(20px, 4vw, 34px); border: 1px solid var(--glass-edge); background: var(--glass-fill); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 248, 237, .12), 0 30px 80px rgba(0, 0, 0, .4); }
+.venue-label { display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin: 0; color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.venue-name { margin: 0; color: var(--ink); font: 400 clamp(26px, 4.6vw, 34px)/1.5 'Noto Sans Ethiopic', 'Nyala', var(--font-serif), serif; }
+.venue-map-frame { position: relative; height: clamp(300px, 52vh, 460px); overflow: hidden; border: 1px solid var(--glass-edge); outline: 1px solid rgba(231, 216, 185, .22); outline-offset: 6px; }
+.venue-map-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.venue-map-button { justify-self: center; display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 24px; border: 1px solid var(--gold); background: var(--gold); color: #0a0705; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-decoration: none; text-transform: uppercase; transition: background .2s ease; }
+.venue-map-button:hover { background: #e2c896; }
+.venue-back-link { display: inline-flex; align-items: center; gap: 9px; margin-top: 28px; color: #cbb99b; font-size: 12px; letter-spacing: .08em; text-decoration: none; }
+.venue-back-link:hover { color: var(--gold-soft); }
 
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .language-toggle { display: inline-flex; padding: 3px; border: 1px solid rgba(231, 216, 185, .5); border-radius: 999px; background: rgba(33, 16, 19, .55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
@@ -285,6 +308,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .details-photo { min-height: 370px; }
   .details-panel { padding: 64px 28px 72px; }
   .rsvp-section { min-height: 340px; }
+  .venue-section { padding: 124px 22px 80px; }
+  .venue-map-button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

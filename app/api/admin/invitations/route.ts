@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { getWeddingAdminUser, isSameOriginRequest } from '@/lib/wedding/auth'
+import { callGuestSheet } from '@/lib/wedding/guest-sheet'
 import { createInvitationToken, hashInvitationToken } from '@/lib/wedding/tokens'
 
 export const runtime = 'nodejs'
@@ -12,15 +12,13 @@ export async function POST(request: NextRequest) {
   if (!await getWeddingAdminUser()) return NextResponse.json({ error: 'Sign in with the authorized wedding admin account.' }, { status: 401, headers })
 
   const token = createInvitationToken()
-  const { data, error } = await createAdminClient()
-    .from('wedding_invitation_links')
-    .insert({ token_hash: hashInvitationToken(token) })
-    .select('id')
-    .single()
+  const invitation = await callGuestSheet<{ id: string } | null>('createInvitation', {
+    tokenHash: hashInvitationToken(token),
+  }).catch(() => null)
 
-  if (error || !data) return NextResponse.json({ error: 'A new household link could not be created.' }, { status: 500, headers })
+  if (!invitation) return NextResponse.json({ error: 'A new household link could not be created.' }, { status: 500, headers })
 
   const inviteUrl = new URL('/', request.url)
   inviteUrl.searchParams.set('invite', token)
-  return NextResponse.json({ id: data.id, url: inviteUrl.toString() }, { headers })
+  return NextResponse.json({ id: invitation.id, url: inviteUrl.toString() }, { headers })
 }
