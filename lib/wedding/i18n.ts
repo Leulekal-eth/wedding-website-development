@@ -16,6 +16,14 @@ const englishCopy = {
   heroEyebrow: 'ከብካብ',
   heroInvitation: 'We would be honored to welcome you and your spouse to witness our vows and share in the joy of this sacred celebration.',
   heroDate: 'January 10–11, 2027',
+  dateSpotlightLabel: 'Save the date',
+  dateSpotlightValue: 'Sunday, January 10',
+  venueLinkLabel: 'View the church & map',
+  venueEyebrow: 'Where we gather',
+  venueTitle: 'The church',
+  venueCopy: 'Our church liturgy and vows will take place here in Addis Ababa. Use the map below to find your way.',
+  venueMapTitle: 'Map showing the church in Addis Ababa',
+  backToInvitation: 'Back to the invitation',
   discoverCelebration: 'Discover the celebration',
   celebrationEyebrow: 'A day held in grace',
   celebrationTitle: 'A blessing, shared with you',
@@ -29,7 +37,7 @@ const englishCopy = {
   localCeremonyLabel: 'Your local ceremony time',
   localPlaceholder: 'Automatically shown in your time zone',
   lunchLabel: 'Wedding lunch & celebration · Addis Ababa time',
-  lunchValue: 'Monday, January 11 · 1:30 PM (EAT)',
+  lunchValue: 'Sunday, January 10 · 1:30 PM (EAT)',
   localLunchLabel: 'Your local lunch time',
   churchLabel: 'Church · Addis Ababa',
   openMap: 'Open map',
@@ -82,7 +90,15 @@ const amharicCopy: Record<CopyKey, string> = {
   audioError: 'መዝሙሩ ሊጀምር አልቻለም። እባክዎ የድምፅ ቁልፉን ተጠቅመው እንደገና ይሞክሩ።',
   heroEyebrow: 'ከብካብ',
   heroInvitation: 'ይህን የተቀደሰ በዓል ከእኛ ጋር እንድትካፈሉ እና የቃል ኪዳናችንን ሥነ ሥርዓት እንድትመሰክሩ በአክብሮት እንጋብዛችኋለን።',
-  heroDate: 'ጥር 10–11፣ 2027',
+  heroDate: 'ጥር 2–3፣ 2027',
+  dateSpotlightLabel: 'ቀኑን ያስታውሱ',
+  dateSpotlightValue: 'እሑድ ጥር 2',
+  venueLinkLabel: 'ቤተ ክርስቲያኑንና ካርታውን ይመልከቱ',
+  venueEyebrow: 'የምንሰበሰብበት ቦታ',
+  venueTitle: 'ቤተ ክርስቲያኑ',
+  venueCopy: 'የጸሎትና የቃል ኪዳን ሥነ ሥርዓታችን በአዲስ አበባ በዚህ ቤተ ክርስቲያን ይከናወናል። መንገድዎን ለማግኘት ከታች ያለውን ካርታ ይመልከቱ።',
+  venueMapTitle: 'በአዲስ አበባ ያለውን ቤተ ክርስቲያን የሚያሳይ ካርታ',
+  backToInvitation: 'ወደ ግብዣው ተመለስ',
   discoverCelebration: 'የበዓሉን ዝርዝር ይመልከቱ',
   celebrationEyebrow: 'በጸጋ የተያዘ ቀን',
   celebrationTitle: 'ቡራኬን ከእርስዎ ጋር እንካፈላለን',
@@ -92,11 +108,11 @@ const amharicCopy: Record<CopyKey, string> = {
   detailsTitle: 'የሰርጉ ቀን',
   detailsLede: 'የጸሎት፣ የቃል ኪዳንና የደስታ ህብረት ቀን።',
   ceremonyLabel: 'የቤተ ክርስቲያን ጸሎትና የቃል ኪዳን ሥነ ሥርዓት · የአዲስ አበባ ሰዓት',
-  ceremonyValue: 'እሑድ ጥር 10 · 3:00 ከሰዓት – ሰኞ ጥር 11 · 3:00 ከሌሊት (ኢት)',
+  ceremonyValue: 'እሑድ ጥር 2 · 3:00 ከሰዓት – ሰኞ ጥር 3 · 3:00 ከሌሊት (ኢት)',
   localCeremonyLabel: 'የአካባቢዎ የሥነ ሥርዓት ሰዓት',
   localPlaceholder: 'በመሣሪያዎ የሰዓት ዞን ይታያል',
   lunchLabel: 'የሰርግ ምሳና በዓል · የአዲስ አበባ ሰዓት',
-  lunchValue: 'ሰኞ ጥር 11 · 1:30 ከሰዓት (ኢት)',
+  lunchValue: 'እሑድ ጥር 2 · 1:30 ከሰዓት (ኢት)',
   localLunchLabel: 'የአካባቢዎ የምሳ ሰዓት',
   churchLabel: 'ቤተ ክርስቲያን · አዲስ አበባ',
   openMap: 'ካርታውን ክፈት',
@@ -143,4 +159,9 @@ export function translate(language: Language, key: CopyKey, values?: Record<stri
 
 export function localeFor(language: Language) {
   return language === 'am' ? 'am-ET' : 'en-US'
+}
+
+export function languageFromSearch(search: string): Language | null {
+  const value = new URLSearchParams(search).get('lang')
+  return value === 'en' || value === 'am' ? value : null
 }
