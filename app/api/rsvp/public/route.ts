@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers'
-import { after, NextResponse, type NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { NextResponse, type NextRequest } from 'next/server'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
-import { syncRSVPToSheet } from '@/lib/wedding/google-sheets'
+import { GuestSheetError, callGuestSheet } from '@/lib/wedding/guest-sheet'
+import { findPublicSubmission } from '@/lib/wedding/public-rsvp'
 import { hashInvitationToken, isInvitationTokenFormat } from '@/lib/wedding/tokens'
 
 export const runtime = 'nodejs'
@@ -36,7 +36,6 @@ export async function POST(request: NextRequest) {
   }
 
   const submissionTokenHash = hashInvitationToken(token)
-  const supabase = createAdminClient()
   const successResponse = (status: number) => {
     const response = json({ ok: true }, status)
     response.cookies.set('wedding-public-rsvp', token, {
@@ -48,39 +47,36 @@ export async function POST(request: NextRequest) {
     })
     return response
   }
+
   const cookieStore = await cookies()
   const priorToken = cookieStore.get('wedding-public-rsvp')?.value
-  if (priorToken && isInvitationTokenFormat(priorToken)) {
-    const { data: existing } = await supabase
-      .from('wedding_public_rsvp_submissions')
-      .select('id')
-      .eq('token_hash', hashInvitationToken(priorToken))
-      .maybeSingle()
-    if (existing) {
-      if (hashInvitationToken(priorToken) === submissionTokenHash) return successResponse(200)
-      return json({ error: 'A reply has already been received from this browser. Thank you.' }, 409)
+
+  try {
+    if (priorToken && isInvitationTokenFormat(priorToken)) {
+      const existing = await findPublicSubmission(hashInvitationToken(priorToken))
+      if (existing) {
+        if (hashInvitationToken(priorToken) === submissionTokenHash) return successResponse(200)
+        return json({ error: 'A reply has already been received from this browser. Thank you.' }, 409)
+      }
     }
+
+    await callGuestSheet('submitPublicRsvp', {
+      tokenHash: submissionTokenHash,
+      guestNames,
+      response: reply,
+      declineReason: reply === 'decline' ? declineReason : null,
+    })
+  } catch (error) {
+    if (error instanceof GuestSheetError && error.code === 'duplicate') {
+      const existing = await findPublicSubmission(submissionTokenHash).catch(() => null)
+      if (existing) return successResponse(200)
+      return json({ error: 'This reply has already been submitted.' }, 409)
+    }
+    if (error instanceof GuestSheetError && error.code === 'invalid_input') {
+      return json({ error: 'Please review the guest names and reply and try again.' }, 400)
+    }
+    return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
   }
 
-  const { error } = await supabase.rpc('submit_public_wedding_rsvp', {
-    p_token_hash: submissionTokenHash,
-    p_guest_names: guestNames,
-    p_response: reply,
-    p_decline_reason: reply === 'decline' ? declineReason : null,
-  })
-
-  if (error?.code === '23505') {
-    const { data: existing } = await supabase
-      .from('wedding_public_rsvp_submissions')
-      .select('id')
-      .eq('token_hash', submissionTokenHash)
-      .maybeSingle()
-    if (existing) return successResponse(200)
-    return json({ error: 'This reply has already been submitted.' }, 409)
-  }
-  if (error?.code === '22023') return json({ error: 'Please review the guest names and reply and try again.' }, 400)
-  if (error) return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
-
-  after(() => syncRSVPToSheet({ guestNames, reply, declineReason }))
   return successResponse(201)
 }

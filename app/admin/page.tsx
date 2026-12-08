@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AdminAccessPanel } from '@/components/admin-access-panel'
 import { AdminDashboard, type AdminDashboardProps } from '@/components/admin-dashboard'
+import { callGuestSheet, type GuestSheetSnapshot } from '@/lib/wedding/guest-sheet'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,19 +28,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     return <AdminAccessPanel unauthorized={Boolean(user)} authError={authError} configurationMissing={!adminEmail} />
   }
 
-  const serviceClient = createAdminClient()
-  const [invitationResult, publicSubmissionResult, uploadResult] = await Promise.all([
-    serviceClient
-      .from('wedding_invitation_links')
-      .select('id, created_at, used_at, revoked_at, wedding_rsvps(id, guest_name, response, guest_count, decline_reason, created_at)')
-      .order('created_at', { ascending: false })
-      .limit(250),
-    serviceClient
-      .from('wedding_public_rsvp_submissions')
-      .select('id, response, decline_reason, created_at, wedding_public_rsvp_attendees(guest_name)')
-      .order('created_at', { ascending: false })
-      .limit(500),
-    serviceClient
+  const [guestData, uploadResult] = await Promise.all([
+    callGuestSheet<GuestSheetSnapshot>('listGuestData').catch(() => null),
+    createAdminClient()
       .from('wedding_uploads')
       .select('id, original_name, mime_type, byte_size, status, created_at')
       .eq('status', 'uploaded')
@@ -49,10 +40,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
   const dashboardProps: AdminDashboardProps = {
     adminEmail: user?.email ?? '',
-    invitations: (invitationResult.data ?? []) as unknown as AdminDashboardProps['invitations'],
-    publicSubmissions: (publicSubmissionResult.data ?? []) as unknown as AdminDashboardProps['publicSubmissions'],
+    invitations: (guestData?.invitations ?? []) as unknown as AdminDashboardProps['invitations'],
+    publicSubmissions: (guestData?.publicSubmissions ?? []) as unknown as AdminDashboardProps['publicSubmissions'],
     uploads: (uploadResult.data ?? []) as unknown as AdminDashboardProps['uploads'],
-    hasLoadError: Boolean(invitationResult.error || publicSubmissionResult.error || uploadResult.error),
+    hasLoadError: Boolean(!guestData || uploadResult.error),
   }
 
   return <AdminDashboard {...dashboardProps} />
