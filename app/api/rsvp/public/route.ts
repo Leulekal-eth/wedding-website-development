@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers'
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isSameOriginRequest } from '@/lib/wedding/auth'
+import { syncRSVPToSheet } from '@/lib/wedding/google-sheets'
 import { hashInvitationToken, isInvitationTokenFormat } from '@/lib/wedding/tokens'
 
 export const runtime = 'nodejs'
@@ -80,5 +81,6 @@ export async function POST(request: NextRequest) {
   if (error?.code === '22023') return json({ error: 'Please review the guest names and reply and try again.' }, 400)
   if (error) return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
 
+  after(() => syncRSVPToSheet({ guestNames, reply, declineReason }))
   return successResponse(201)
 }
