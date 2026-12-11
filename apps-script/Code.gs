@@ -1,13 +1,22 @@
 /**
  * Guest registry for the wedding website.
  *
- * Bind this script to the guest spreadsheet, then:
- * 1. Project Settings > Script Properties: add API_SECRET with a random value of 32+ characters.
- * 2. Run setup() once from the editor and approve the permissions prompt.
- * 3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- *    Copy the web app URL into GOOGLE_APPS_SCRIPT_URL and the same API_SECRET value
- *    into GOOGLE_APPS_SCRIPT_SECRET. Redeploy after every code change.
+ * Bind this script to the guest spreadsheet (Extensions > Apps Script from inside the Sheet), then:
+ * 1. Project Settings > "Show appsscript.json" ON, and make sure "runtimeVersion": "V8".
+ * 2. Project Settings > Script Properties: add API_SECRET with a random value of 32+ characters.
+ * 3. Run setup() once from the editor and approve the permissions prompt.
+ * 4. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
+ *    Copy the web app URL (it must end in /exec) into GOOGLE_APPS_SCRIPT_URL and the same
+ *    API_SECRET value into GOOGLE_APPS_SCRIPT_SECRET.
+ * 5. After EVERY code change: Deploy > Manage deployments > (pencil) Edit > Version: New version > Deploy.
+ *    Editing the code alone does NOT change what the /exec URL runs.
+ *
+ * Health check: open the /exec URL in a browser. It returns JSON such as
+ *   { "ok": true, "version": "...", "secretConfigured": true, "sheets": { ... } }
+ * If you see an HTML Google sign-in / error page instead, the deployment access is wrong.
  */
+
+const SCRIPT_VERSION = '2026-12-11.1';
 
 const SHEETS = {
   invitations: {
@@ -28,66 +37,90 @@ const SHEETS = {
   },
 };
 
-const KNOWN_ERRORS = ['invitation_unavailable', 'duplicate', 'invalid_input'];
+const KNOWN_ERRORS = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized', 'busy'];
+const WRITE_ACTIONS = ['createInvitation', 'revokeInvitation', 'submitHouseholdRsvp', 'submitPublicRsvp'];
 const TOKEN_HASH_PATTERN = /^[0-9a-f]{64}$/;
 const ADMIN_INVITATION_LIMIT = 250;
 const ADMIN_SUBMISSION_LIMIT = 500;
+const LOCK_TIMEOUT_MS = 20000;
 
 /**
- * Creates any missing sheets and initializes header rows.
+ * Creates any missing sheets and initializes header rows. Safe to run repeatedly.
  */
 function setup() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  Object.keys(SHEETS).forEach((key) => {
-    const { name, headers } = SHEETS[key];
-    const sheet = spreadsheet.getSheetByName(name) || spreadsheet.insertSheet(name);
-    if (sheet.getLastRow() === 0) {
-      sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
-      sheet.setFrozenRows(1);
-    }
-  });
+  Object.keys(SHEETS).forEach((key) => ensureSheet(key));
+  SpreadsheetApp.flush();
+  console.log(JSON.stringify(healthReport()));
 }
 
 /**
- * Handles incoming POST requests from the Vercel backend.
+ * Read-only health check. Reveals no guest data, only whether the deployment is wired correctly.
+ *
+ * @param {GoogleAppsScript.Events.DoGet} event
+ * @returns {GoogleAppsScript.Content.TextOutput}
+ */
+function doGet(event) {
+  try {
+    return respond(healthReport());
+  } catch (error) {
+    console.error('doGet unexpected error:', error && error.stack ? error.stack : error);
+    return respond({ ok: false, error: 'unavailable', version: SCRIPT_VERSION, detail: String(error && error.message) });
+  }
+}
+
+/**
+ * Handles incoming POST requests from the Next.js server (never directly from browsers).
+ * Body: JSON text (Content-Type text/plain) => { action, secret, ...fields }.
  *
  * @param {GoogleAppsScript.Events.DoPost} event
  * @returns {GoogleAppsScript.Content.TextOutput}
  */
 function doPost(event) {
-  const lock = LockService.getScriptLock();
+  let lock = null;
+  let action = '';
   try {
-    if (!event || !event.postData || typeof event.postData.contents !== 'string') {
-      return respond({ ok: false, error: 'invalid_input' });
-    }
+    const raw = event && event.postData && typeof event.postData.contents === 'string' ? event.postData.contents : '';
+    if (!raw) return respond({ ok: false, error: 'invalid_input', detail: 'empty_body' });
 
     let request;
     try {
-      request = JSON.parse(event.postData.contents);
+      request = JSON.parse(raw);
     } catch (parseError) {
-      return respond({ ok: false, error: 'invalid_input' });
+      return respond({ ok: false, error: 'invalid_input', detail: 'body_not_json' });
     }
 
     if (!request || typeof request !== 'object' || Array.isArray(request)) {
-      return respond({ ok: false, error: 'invalid_input' });
+      return respond({ ok: false, error: 'invalid_input', detail: 'body_not_object' });
     }
 
-    if (!isAuthorized(request.secret)) return respond({ ok: false, error: 'unauthorized' });
+    action = typeof request.action === 'string' ? request.action : '';
+    const auth = checkAuthorization(request.secret);
+    if (!auth.ok) return respond({ ok: false, error: 'unauthorized', detail: auth.reason });
 
-    lock.waitLock(15000);
-    return respond({ ok: true, data: dispatch(request) });
+    if (WRITE_ACTIONS.indexOf(action) !== -1) {
+      lock = LockService.getScriptLock();
+      if (!lock.tryLock(LOCK_TIMEOUT_MS)) return respond({ ok: false, error: 'busy', detail: 'lock_timeout' });
+    }
+
+    const data = dispatch(action, request);
+
+    // Commit pending writes before releasing the lock so the next request (or an immediate re-read) sees them.
+    if (lock) SpreadsheetApp.flush();
+    return respond({ ok: true, action, data: data === undefined ? null : data });
   } catch (error) {
-    const isKnown = KNOWN_ERRORS.indexOf(error.message) !== -1;
-    if (!isKnown) console.error('doPost unexpected error:', error);
-    const code = isKnown ? error.message : 'unavailable';
-    return respond({ ok: false, error: code });
+    const message = error && error.message ? String(error.message) : String(error);
+    const isKnown = KNOWN_ERRORS.indexOf(message) !== -1;
+    if (!isKnown) console.error('doPost unexpected error (' + action + '):', error && error.stack ? error.stack : error);
+    return respond({ ok: false, action, error: isKnown ? message : 'unavailable', detail: isKnown ? undefined : message });
   } finally {
-    if (lock.hasLock()) lock.releaseLock();
+    if (lock && lock.hasLock()) lock.releaseLock();
   }
 }
 
-function dispatch(request) {
-  switch (request.action) {
+function dispatch(action, request) {
+  switch (action) {
+    case 'ping':
+      return healthReport();
     case 'getInvitation':
       return findInvitationByHash(request.tokenHash);
     case 'createInvitation':
@@ -109,36 +142,34 @@ function dispatch(request) {
 
 function findInvitationByHash(tokenHash) {
   assertTokenHash(tokenHash);
-  const invitation = readRecords('invitations').find((row) => row.token_hash === tokenHash);
-  return invitation ? { id: invitation.id, usedAt: invitation.used_at, revokedAt: invitation.revoked_at } : null;
+  const entry = findRecordWithRow('invitations', 'token_hash', tokenHash);
+  if (!entry) return null;
+  return { id: entry.record.id, usedAt: entry.record.used_at, revokedAt: entry.record.revoked_at };
 }
 
 function createInvitation(tokenHash) {
   assertTokenHash(tokenHash);
-  const existing = readRecords('invitations').find((row) => row.token_hash === tokenHash);
-  if (existing) throw new Error('duplicate');
+  if (findRecordWithRow('invitations', 'token_hash', tokenHash)) throw new Error('duplicate');
 
-  const id = Utilities.getUuid();
-  appendRecord('invitations', {
-    id,
+  const record = {
+    id: Utilities.getUuid(),
     token_hash: tokenHash,
     created_at: nowIso(),
     used_at: '',
     revoked_at: '',
-  });
-  return { id };
+  };
+  appendRecord('invitations', record);
+  return { id: record.id, createdAt: record.created_at };
 }
 
 function revokeInvitation(id) {
   if (typeof id !== 'string' || !id.trim()) throw new Error('invalid_input');
-  const rowNumber = findRowNumber('invitations', id.trim());
-  if (!rowNumber) return null;
+  const entry = findRecordWithRow('invitations', 'id', id.trim());
+  if (!entry || entry.record.revoked_at) return null;
 
-  const revokedAt = readRowValue('invitations', rowNumber, 'revoked_at');
-  if (revokedAt) return null;
-
-  writeRowValue('invitations', rowNumber, 'revoked_at', nowIso());
-  return { id: id.trim() };
+  const revokedAt = nowIso();
+  writeRowValue('invitations', entry.rowNumber, 'revoked_at', revokedAt);
+  return { id: entry.record.id, revokedAt };
 }
 
 function submitHouseholdRsvp(request) {
@@ -167,8 +198,9 @@ function submitHouseholdRsvp(request) {
   }
 
   const timestamp = nowIso();
+  const replyId = Utilities.getUuid();
   appendRecord('householdReplies', {
-    id: Utilities.getUuid(),
+    id: replyId,
     invitation_id: invitationEntry.record.id,
     guest_name: guestName,
     response,
@@ -178,13 +210,14 @@ function submitHouseholdRsvp(request) {
   });
 
   writeRowValue('invitations', invitationEntry.rowNumber, 'used_at', timestamp);
-  return { id: invitationEntry.record.id };
+  return { id: invitationEntry.record.id, replyId, response, createdAt: timestamp };
 }
 
 function findPublicSubmissionByHash(tokenHash) {
   assertTokenHash(tokenHash);
-  const submission = readRecords('publicSubmissions').find((row) => row.token_hash === tokenHash);
-  return submission ? { id: submission.id } : null;
+  const entry = findRecordWithRow('publicSubmissions', 'token_hash', tokenHash);
+  if (!entry) return null;
+  return { id: entry.record.id, response: entry.record.response, createdAt: entry.record.created_at };
 }
 
 function submitPublicRsvp(request) {
@@ -216,15 +249,14 @@ function submitPublicRsvp(request) {
     created_at: timestamp,
   });
 
-  const attendeeRecords = guestNames.map((guestName) => ({
+  appendRecords('publicAttendees', guestNames.map((guestName) => ({
     id: Utilities.getUuid(),
     submission_id: id,
     guest_name: guestName,
     created_at: timestamp,
-  }));
-  appendRecords('publicAttendees', attendeeRecords);
+  })));
 
-  return { id };
+  return { id, response, createdAt: timestamp };
 }
 
 function listGuestData() {
@@ -244,7 +276,7 @@ function listGuestData() {
           id: reply.id,
           guest_name: reply.guest_name,
           response: reply.response,
-          guest_count: reply.guest_count,
+          guest_count: toNumberOrNull(reply.guest_count),
           decline_reason: reply.decline_reason,
           created_at: reply.created_at,
         })),
@@ -269,6 +301,192 @@ function listGuestData() {
   return { invitations, publicSubmissions };
 }
 
+function healthReport() {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = {};
+  let allOk = Boolean(spreadsheet);
+
+  Object.keys(SHEETS).forEach((key) => {
+    const { name, headers } = SHEETS[key];
+    const sheet = spreadsheet ? spreadsheet.getSheetByName(name) : null;
+    if (!sheet) {
+      sheets[name] = { exists: false };
+      allOk = false;
+      return;
+    }
+    const actual = readHeaderRow(sheet);
+    const missing = headers.filter((header) => actual.indexOf(header) === -1);
+    if (missing.length) allOk = false;
+    sheets[name] = { exists: true, rows: Math.max(sheet.getLastRow() - 1, 0), missingHeaders: missing };
+  });
+
+  const secret = PropertiesService.getScriptProperties().getProperty('API_SECRET');
+  const secretConfigured = typeof secret === 'string' && secret.trim().length >= 32;
+
+  return {
+    ok: allOk && secretConfigured,
+    version: SCRIPT_VERSION,
+    boundToSpreadsheet: Boolean(spreadsheet),
+    secretConfigured,
+    sheets,
+  };
+}
+
+/* ---------------------------------------------------------------- sheet helpers */
+
+function getSpreadsheet() {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  // Null when the script is standalone instead of bound to the guest spreadsheet.
+  if (!spreadsheet) throw new Error('script_not_bound_to_spreadsheet');
+  return spreadsheet;
+}
+
+/** Returns the sheet, creating it (with headers) or appending any missing header columns if needed. */
+function ensureSheet(key) {
+  const { name, headers } = SHEETS[key];
+  const spreadsheet = getSpreadsheet();
+  let sheet = spreadsheet.getSheetByName(name);
+  if (!sheet) sheet = spreadsheet.insertSheet(name);
+
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    return sheet;
+  }
+
+  const actual = readHeaderRow(sheet);
+  const missing = headers.filter((header) => actual.indexOf(header) === -1);
+  if (missing.length) {
+    const startColumn = lastHeaderColumn(actual) + 1;
+    sheet.getRange(1, startColumn, 1, missing.length).setValues([missing]).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function getSheet(key) {
+  const sheet = getSpreadsheet().getSheetByName(SHEETS[key].name);
+  return sheet || ensureSheet(key);
+}
+
+function readHeaderRow(sheet) {
+  const lastColumn = sheet.getLastColumn();
+  if (lastColumn < 1 || sheet.getLastRow() < 1) return [];
+  return sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map((header) => String(header).trim());
+}
+
+function lastHeaderColumn(headers) {
+  for (let index = headers.length - 1; index >= 0; index--) {
+    if (headers[index] !== '') return index + 1;
+  }
+  return 0;
+}
+
+/** Header name -> 1-based column number, based on the sheet's real header row (column order may differ). */
+function columnMap(key, sheet) {
+  const actual = readHeaderRow(sheet);
+  const map = {};
+  SHEETS[key].headers.forEach((header) => {
+    const index = actual.indexOf(header);
+    if (index === -1) throw new Error('missing_header:' + SHEETS[key].name + '.' + header);
+    map[header] = index + 1;
+  });
+  return map;
+}
+
+function readRecords(key) {
+  const sheet = getSheet(key);
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+
+  const columns = columnMap(key, sheet);
+  const idIndex = columns.id - 1;
+
+  return values
+    .slice(1)
+    .filter((row) => row[idIndex] !== '' && row[idIndex] !== null)
+    .map((row) => rowToRecord(key, columns, row));
+}
+
+function findRecordWithRow(key, matchHeader, matchValue) {
+  const sheet = getSheet(key);
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return null;
+
+  const columns = columnMap(key, sheet);
+  const matchIndex = columns[matchHeader] - 1;
+
+  for (let rowIndex = 1; rowIndex < values.length; rowIndex++) {
+    const row = values[rowIndex];
+    const cell = readCell(row[matchIndex]);
+    if (cell !== null && String(cell) === String(matchValue)) {
+      return { record: rowToRecord(key, columns, row), rowNumber: rowIndex + 1 };
+    }
+  }
+  return null;
+}
+
+function rowToRecord(key, columns, row) {
+  const record = {};
+  SHEETS[key].headers.forEach((header) => {
+    record[header] = readCell(row[columns[header] - 1]);
+  });
+  return record;
+}
+
+function appendRecord(key, record) {
+  appendRecords(key, [record]);
+}
+
+function appendRecords(key, records) {
+  if (!records || records.length === 0) return;
+  const sheet = getSheet(key);
+  const columns = columnMap(key, sheet);
+  const width = Math.max(sheet.getLastColumn(), SHEETS[key].headers.length);
+
+  const rows = records.map((record) => {
+    const row = new Array(width).fill('');
+    SHEETS[key].headers.forEach((header) => {
+      const value = record[header];
+      row[columns[header] - 1] = safeCell(value === undefined || value === null ? '' : value);
+    });
+    return row;
+  });
+
+  const startRow = sheet.getLastRow() + 1;
+  const range = sheet.getRange(startRow, 1, rows.length, width);
+  // Plain-text format keeps token hashes, ids and ISO timestamps byte-for-byte (no auto number/date conversion).
+  range.setNumberFormat('@');
+  range.setValues(rows);
+}
+
+function writeRowValue(key, rowNumber, header, value) {
+  const sheet = getSheet(key);
+  const column = columnMap(key, sheet)[header];
+  const cell = sheet.getRange(rowNumber, column);
+  cell.setNumberFormat('@');
+  cell.setValue(safeCell(value));
+}
+
+function readCell(value) {
+  if (value instanceof Date) return value.toISOString();
+  if (value === '' || value === null || value === undefined) return null;
+  return value;
+}
+
+function toNumberOrNull(value) {
+  if (value === null || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/** Stops spreadsheet formula injection from guest-supplied text, including leading whitespace/tabs. */
+function safeCell(value) {
+  if (typeof value === 'string' && (/^\s*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value))) {
+    return "'" + value;
+  }
+  return value;
+}
+
 function groupBy(records, key) {
   const map = new Map();
   for (let i = 0; i < records.length; i++) {
@@ -291,120 +509,24 @@ function sortNewestFirst(records) {
   });
 }
 
-function getSheet(key) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS[key].name);
-  if (!sheet) throw new Error('unavailable');
-  return sheet;
-}
-
-function readRecords(key) {
-  const values = getSheet(key).getDataRange().getValues();
-  if (values.length < 2) return [];
-
-  const headers = values[0];
-  const idIndex = headers.indexOf('id');
-  const keyCol = idIndex !== -1 ? idIndex : 0;
-
-  return values
-    .slice(1)
-    .filter((row) => row[keyCol] !== '')
-    .map((row) => {
-      const record = {};
-      headers.forEach((header, index) => {
-        record[header] = readCell(row[index]);
-      });
-      return record;
-    });
-}
-
-function findRecordWithRow(key, matchHeader, matchValue) {
-  const values = getSheet(key).getDataRange().getValues();
-  if (values.length < 2) return null;
-
-  const headers = values[0];
-  const matchIndex = headers.indexOf(matchHeader);
-  if (matchIndex === -1) return null;
-
-  for (let rowIndex = 1; rowIndex < values.length; rowIndex++) {
-    const row = values[rowIndex];
-    if (readCell(row[matchIndex]) === matchValue) {
-      const record = {};
-      headers.forEach((header, index) => {
-        record[header] = readCell(row[index]);
-      });
-      return { record, rowNumber: rowIndex + 1 };
-    }
-  }
-  return null;
-}
-
-function appendRecord(key, record) {
-  appendRecords(key, [record]);
-}
-
-function appendRecords(key, records) {
-  if (!records || records.length === 0) return;
-  const sheet = getSheet(key);
-  const headers = SHEETS[key].headers;
-  const rows = records.map((record) => headers.map((header) => safeCell(record[header] ?? '')));
-  const startRow = sheet.getLastRow() + 1;
-  sheet.getRange(startRow, 1, rows.length, headers.length).setValues(rows);
-}
-
-function findRowNumber(key, id) {
-  const values = getSheet(key).getDataRange().getValues();
-  if (values.length < 2) return null;
-
-  const idColumn = values[0].indexOf('id');
-  if (idColumn === -1) return null;
-
-  for (let rowIndex = 1; rowIndex < values.length; rowIndex++) {
-    if (values[rowIndex][idColumn] === id) return rowIndex + 1;
-  }
-  return null;
-}
-
-function readRowValue(key, rowNumber, header) {
-  const sheet = getSheet(key);
-  const column = SHEETS[key].headers.indexOf(header) + 1;
-  if (column < 1) throw new Error('unavailable');
-  return readCell(sheet.getRange(rowNumber, column).getValue());
-}
-
-function writeRowValue(key, rowNumber, header, value) {
-  const column = SHEETS[key].headers.indexOf(header) + 1;
-  if (column < 1) throw new Error('unavailable');
-  getSheet(key).getRange(rowNumber, column).setValue(safeCell(value));
-}
-
-function readCell(value) {
-  if (value instanceof Date) return value.toISOString();
-  if (value === '') return null;
-  return value;
-}
-
-/** Stops spreadsheet formula injection from guest-supplied text, including leading whitespace/tabs. */
-function safeCell(value) {
-  if (typeof value === 'string' && (/^\s*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value))) {
-    return "'" + value;
-  }
-  return value;
-}
-
 function assertTokenHash(tokenHash) {
   if (typeof tokenHash !== 'string' || !TOKEN_HASH_PATTERN.test(tokenHash)) throw new Error('invalid_input');
 }
 
-function isAuthorized(secret) {
-  const expected = PropertiesService.getScriptProperties().getProperty('API_SECRET');
-  if (typeof secret !== 'string' || typeof expected !== 'string' || expected.length < 32) return false;
-  if (secret.length !== expected.length) return false;
+function checkAuthorization(secret) {
+  const stored = PropertiesService.getScriptProperties().getProperty('API_SECRET');
+  const expected = typeof stored === 'string' ? stored.trim() : '';
+  if (expected.length < 32) return { ok: false, reason: 'api_secret_not_configured' };
+
+  const provided = typeof secret === 'string' ? secret.trim() : '';
+  if (!provided) return { ok: false, reason: 'secret_missing' };
+  if (provided.length !== expected.length) return { ok: false, reason: 'secret_mismatch' };
 
   let difference = 0;
-  for (let index = 0; index < secret.length; index++) {
-    difference |= secret.charCodeAt(index) ^ expected.charCodeAt(index);
+  for (let index = 0; index < provided.length; index++) {
+    difference |= provided.charCodeAt(index) ^ expected.charCodeAt(index);
   }
-  return difference === 0;
+  return difference === 0 ? { ok: true } : { ok: false, reason: 'secret_mismatch' };
 }
 
 function nowIso() {

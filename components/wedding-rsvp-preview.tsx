@@ -1,12 +1,44 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Check, LockKeyhole, Plus, X } from 'lucide-react'
 import { translate, type CopyKey, type Language } from '@/lib/wedding/i18n'
 
 type Reply = 'accept' | 'decline' | null
 
+type SavedSubmission = { id: string; response: 'accept' | 'decline' | null; createdAt: string | null }
+
+type RsvpApiResponse = {
+  ok?: boolean
+  code?: string
+  error?: string
+  submission?: SavedSubmission | null
+}
+
 const toastDurationMs = 6000
+const endpoint = '/api/rsvp/public'
+
+/** Reads the body as text first so an HTML error page never crashes JSON parsing, and logs it on failure. */
+async function readApiResponse(response: Response, label: string): Promise<RsvpApiResponse | null> {
+  const raw = await response.text().catch(() => '')
+  let parsed: RsvpApiResponse | null = null
+  try {
+    parsed = raw ? JSON.parse(raw) as RsvpApiResponse : null
+  } catch {
+    parsed = null
+  }
+  if (!response.ok || !parsed?.ok) {
+    console.error(`[rsvp] ${label} failed: HTTP ${response.status} ${response.statusText}`, { code: parsed?.code, body: raw.slice(0, 1000) })
+  }
+  return parsed
+}
+
+function messageKeyFor(status: number, code: string | undefined): CopyKey {
+  if (code === 'already_replied' || status === 409) return 'replyAlreadyReceived'
+  if (code === 'invalid_input' || code === 'invalid_token' || status === 400) return 'replyInvalid'
+  if (code === 'busy' || status === 503) return 'replyBusy'
+  return 'replyFailed'
+}
 
 export function WeddingRSVPPreview({ language }: { language: Language }) {
   const t = (key: CopyKey, values?: Record<string, string | number>) => translate(language, key, values)
@@ -15,9 +47,32 @@ export function WeddingRSVPPreview({ language }: { language: Language }) {
   const [submissionToken, setSubmissionToken] = useState('')
   const [locked, setLocked] = useState(false)
   const [pending, setPending] = useState(false)
-  const [feedback, setFeedback] = useState('')
+  const [feedbackKey, setFeedbackKey] = useState<CopyKey | null>(null)
   const [toastVisible, setToastVisible] = useState(false)
   const formDisabled = locked || pending
+
+  const applySavedSubmission = useCallback((submission: SavedSubmission) => {
+    setLocked(true)
+    if (submission.response) setReply(submission.response)
+  }, [])
+
+  /** Pulls the reply recorded in the Sheet for this browser so the UI always mirrors the source of truth. */
+  const syncFromServer = useCallback(async (): Promise<SavedSubmission | null | undefined> => {
+    try {
+      const response = await fetch(endpoint, { method: 'GET', cache: 'no-store', credentials: 'same-origin' })
+      const result = await readApiResponse(response, 'status sync')
+      if (!response.ok || !result?.ok) return undefined
+      if (result.submission) applySavedSubmission(result.submission)
+      return result.submission ?? null
+    } catch (error) {
+      console.error('[rsvp] status sync network error:', error)
+      return undefined
+    }
+  }, [applySavedSubmission])
+
+  useEffect(() => {
+    void syncFromServer()
+  }, [syncFromServer])
 
   async function submitReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,16 +81,19 @@ export function WeddingRSVPPreview({ language }: { language: Language }) {
     const values = new FormData(event.currentTarget)
     const names = guestNames.map((_, index) => String(values.get(`guestName-${index}`) ?? '').trim())
     const declineReason = String(values.get('declineReason') ?? '').trim()
+    // Reused across retries so a retried request after a lost response is recognized as the same reply.
     const requestToken = submissionToken || btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
       .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     setSubmissionToken(requestToken)
     setPending(true)
-    setFeedback('')
+    setFeedbackKey(null)
 
     try {
-      const response = await fetch('/api/rsvp/public', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
         body: JSON.stringify({
           guestNames: names,
           reply,
@@ -43,17 +101,30 @@ export function WeddingRSVPPreview({ language }: { language: Language }) {
           submissionToken: requestToken,
         }),
       })
-      if (!response.ok) {
-        setFeedback(t('replyFailed'))
-        if (response.status === 409) setLocked(true)
+      const result = await readApiResponse(response, 'submit')
+
+      if (!response.ok || !result?.ok) {
+        const key = messageKeyFor(response.status, result?.code)
+        setFeedbackKey(key)
+        if (key === 'replyAlreadyReceived') {
+          if (result?.submission) applySavedSubmission(result.submission)
+          else setLocked(true)
+        }
         return
       }
 
-      setLocked(true)
+      // Confirm against the Sheet; fall back to the record the write returned if the re-read fails.
+      const confirmed = await syncFromServer()
+      if (confirmed === null) console.warn('[rsvp] save succeeded but the status re-read found no record yet', result.submission)
+      const saved = confirmed ?? result.submission
+      if (saved) applySavedSubmission(saved)
+      else setLocked(true)
+
       setToastVisible(true)
       window.setTimeout(() => setToastVisible(false), toastDurationMs)
-    } catch {
-      setFeedback(t('replyConnection'))
+    } catch (error) {
+      console.error('[rsvp] submit network error:', error)
+      setFeedbackKey('replyConnection')
     } finally {
       setPending(false)
     }
@@ -128,7 +199,7 @@ export function WeddingRSVPPreview({ language }: { language: Language }) {
         <button className="rsvp-submit" type="submit" disabled={formDisabled || !reply}>
           {locked ? <><LockKeyhole size={15} /> {t('replyLocked')}</> : pending ? t('savingReply') : t('submitReply')}
         </button>
-        {feedback && <p className="form-feedback form-feedback-error" role="alert">{feedback}</p>}
+        {feedbackKey && <p className="form-feedback form-feedback-error" role="alert">{t(feedbackKey)}</p>}
       </form>
 
       {toastVisible && (
