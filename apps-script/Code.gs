@@ -86,6 +86,15 @@ function doPost(event) {
   }
 }
 
+/**
+ * Lets a browser visit to the web app URL confirm that the deployment is live.
+ *
+ * @returns {GoogleAppsScript.Content.TextOutput}
+ */
+function doGet() {
+  return respond({ ok: true, service: 'wedding-guest-registry' });
+}
+
 function dispatch(request) {
   switch (request.action) {
     case 'getInvitation':
@@ -216,13 +225,17 @@ function submitPublicRsvp(request) {
     created_at: timestamp,
   });
 
-  const attendeeRecords = guestNames.map((guestName) => ({
-    id: Utilities.getUuid(),
-    submission_id: id,
-    guest_name: guestName,
-    created_at: timestamp,
-  }));
-  appendRecords('publicAttendees', attendeeRecords);
+  if (response === 'accept') {
+    appendRecords(
+      'publicAttendees',
+      guestNames.map((guestName) => ({
+        id: Utilities.getUuid(),
+        submission_id: id,
+        guest_name: guestName,
+        created_at: timestamp,
+      })),
+    );
+  }
 
   return { id };
 }
