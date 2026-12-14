@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { getWeddingAdminUser } from '@/lib/wedding/auth'
+import { callGuestSheet } from '@/lib/wedding/guest-sheet'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,24 +16,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     return NextResponse.json({ error: 'File not found.' }, { status: 404, headers })
   }
 
-  const supabase = createAdminClient()
-  const { data: file, error } = await supabase
-    .from('wedding_uploads')
-    .select('storage_path, status')
-    .eq('id', id)
-    .maybeSingle()
-
-  if (error || !file || file.status !== 'uploaded') {
+  const upload = await callGuestSheet<{ driveFileId: string } | null>('getWeddingUpload', { id }).catch(() => null)
+  if (!upload?.driveFileId || !/^[a-zA-Z0-9_-]+$/.test(upload.driveFileId)) {
     return NextResponse.json({ error: 'File not found.' }, { status: 404, headers })
   }
 
-  const { data: signedFile, error: signError } = await supabase.storage
-    .from('wedding-media')
-    .createSignedUrl(file.storage_path, 60, { download: true })
-
-  if (signError || !signedFile) {
-    return NextResponse.json({ error: 'File download could not be prepared.' }, { status: 500, headers })
-  }
-
-  return NextResponse.redirect(signedFile.signedUrl, { headers })
+  const driveUrl = new URL('https://drive.google.com/uc')
+  driveUrl.searchParams.set('export', 'download')
+  driveUrl.searchParams.set('id', upload.driveFileId)
+  return NextResponse.redirect(driveUrl, { headers })
 }

@@ -1,8 +1,8 @@
-import { NextResponse, type NextRequest } from 'next/server'
-import { updateSession } from '@/lib/supabase/proxy'
+import { NextResponse } from 'next/server'
+import { auth } from '@/auth'
 import { isInvitationTokenFormat } from '@/lib/wedding/tokens'
 
-export async function proxy(request: NextRequest) {
+export const proxy = auth((request) => {
   const token = request.nextUrl.pathname === '/' ? request.nextUrl.searchParams.get('invite') : null
 
   if (token !== null) {
@@ -30,8 +30,8 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  return updateSession(request)
-}
+  return NextResponse.next()
+})
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],

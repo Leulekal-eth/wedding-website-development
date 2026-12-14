@@ -1,6 +1,6 @@
 import 'server-only'
 
-const KNOWN_ERROR_CODES = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized', 'busy'] as const
+const KNOWN_ERROR_CODES = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized', 'busy', 'upload_limit_reached', 'upload_not_found'] as const
 const REQUEST_TIMEOUT_MS = 25_000
 
 export type GuestSheetErrorCode = (typeof KNOWN_ERROR_CODES)[number] | 'unavailable' | 'misconfigured'
@@ -20,6 +20,7 @@ export class GuestSheetError extends Error {
 export type GuestSheetSnapshot = {
   invitations: unknown[]
   publicSubmissions: unknown[]
+  uploads: unknown[]
 }
 
 type GuestSheetEnvelope<T> = { ok?: boolean; data?: T; error?: string; detail?: string }

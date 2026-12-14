@@ -4,16 +4,18 @@
  * Bind this script to the guest spreadsheet (Extensions > Apps Script from inside the Sheet), then:
  * 1. Project Settings > "Show appsscript.json" ON, and make sure "runtimeVersion": "V8".
  * 2. Project Settings > Script Properties: add API_SECRET with a random value of 32+ characters.
- * 3. Run setup() once from the editor and approve the permissions prompt.
+ * 3. Run setup() once from the editor and approve the Sheets and Drive permissions. This creates the tabs and private photo folder.
  * 4. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- *    Copy the web app URL (it must end in /exec) into GOOGLE_APPS_SCRIPT_URL and the same
+ *    Copy the web app URL (ending in /exec) into GOOGLE_APPS_SCRIPT_URL and the same
  *    API_SECRET value into GOOGLE_APPS_SCRIPT_SECRET.
- * 5. After EVERY code change: Deploy > Manage deployments > (pencil) Edit > Version: New version > Deploy.
+ * 5. After every code change, deploy a new version: Deploy > Manage deployments > Edit > New version > Deploy.
  *    Editing the code alone does NOT change what the /exec URL runs.
+ * 6. In Google Cloud OAuth settings, add your site URL plus /api/auth/callback/google as an authorized redirect URI.
+ *    Google sign-in is allowlisted by GOOGLE_ADMIN_EMAIL.
  *
  * Health check: open the /exec URL in a browser. It returns JSON such as
  *   { "ok": true, "version": "...", "secretConfigured": true, "sheets": { ... } }
- * If you see an HTML Google sign-in / error page instead, the deployment access is wrong.
+ * If you see an HTML Google sign-in or error page instead, check the deployment access settings.
  */
 
 const SCRIPT_VERSION = '2026-12-11.1';
@@ -35,10 +37,18 @@ const SHEETS = {
     name: 'Public_Attendees',
     headers: ['id', 'submission_id', 'guest_name', 'created_at'],
   },
+  uploads: {
+    name: 'Wedding_Uploads',
+    headers: ['id', 'owner_type', 'owner_id', 'drive_file_id', 'original_name', 'mime_type', 'byte_size', 'status', 'created_at', 'admin_email'],
+  },
 };
 
-const KNOWN_ERRORS = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized', 'busy'];
-const WRITE_ACTIONS = ['createInvitation', 'revokeInvitation', 'submitHouseholdRsvp', 'submitPublicRsvp'];
+const KNOWN_ERRORS = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized', 'busy', 'upload_limit_reached', 'upload_not_found'];
+const WRITE_ACTIONS = ['createInvitation', 'revokeInvitation', 'submitHouseholdRsvp', 'submitPublicRsvp', 'reserveWeddingUpload', 'uploadWeddingChunk', 'finalizeWeddingUpload', 'cancelWeddingUpload'];
+const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+const MAX_PHOTOS_PER_OWNER = 3;
+const UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024;
 const TOKEN_HASH_PATTERN = /^[0-9a-f]{64}$/;
 const ADMIN_INVITATION_LIMIT = 250;
 const ADMIN_SUBMISSION_LIMIT = 500;
@@ -49,6 +59,11 @@ const LOCK_TIMEOUT_MS = 20000;
  */
 function setup() {
   Object.keys(SHEETS).forEach((key) => ensureSheet(key));
+  const properties = PropertiesService.getScriptProperties();
+  if (!properties.getProperty('DRIVE_FOLDER_ID')) {
+    const folder = DriveApp.createFolder('Wedding memories');
+    properties.setProperty('DRIVE_FOLDER_ID', folder.getId());
+  }
   SpreadsheetApp.flush();
   console.log(JSON.stringify(healthReport()));
 }
@@ -135,6 +150,16 @@ function dispatch(action, request) {
       return submitPublicRsvp(request);
     case 'listGuestData':
       return listGuestData();
+    case 'reserveWeddingUpload':
+      return reserveWeddingUpload(request);
+    case 'uploadWeddingChunk':
+      return uploadWeddingChunk(request);
+    case 'finalizeWeddingUpload':
+      return finalizeWeddingUpload(request);
+    case 'cancelWeddingUpload':
+      return cancelWeddingUpload(request);
+    case 'getWeddingUpload':
+      return getWeddingUpload(request.id);
     default:
       throw new Error('invalid_input');
   }
@@ -298,7 +323,196 @@ function listGuestData() {
       };
     });
 
-  return { invitations, publicSubmissions };
+  const uploads = sortNewestFirst(readRecords('uploads'))
+    .filter((upload) => upload.status === 'uploaded')
+    .slice(0, 250)
+    .map((upload) => ({
+      id: upload.id,
+      original_name: upload.original_name,
+      mime_type: upload.mime_type,
+      byte_size: Number(upload.byte_size),
+      status: upload.status,
+      created_at: upload.created_at,
+    }));
+
+  return { invitations, publicSubmissions, uploads };
+}
+
+function reserveWeddingUpload(request) {
+  const id = typeof request.id === 'string' ? request.id : '';
+  const ownerType = request.ownerType;
+  const ownerId = typeof request.ownerId === 'string' ? request.ownerId : '';
+  const fileName = typeof request.fileName === 'string' ? request.fileName.trim().slice(0, 255) : '';
+  const mimeType = request.mimeType;
+  const byteSize = Number(request.byteSize);
+  const adminEmail = typeof request.adminEmail === 'string' ? request.adminEmail.trim().toLowerCase() : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+      (ownerType !== 'invitation' && ownerType !== 'public_submission') ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId) ||
+      !fileName || !PHOTO_MIME_TYPES.includes(mimeType) || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > MAX_UPLOAD_BYTES ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+    throw new Error('invalid_input');
+  }
+
+  const existing = readRecords('uploads').filter((upload) => upload.id === id)[0];
+  if (existing) throw new Error('duplicate');
+  const activeCount = readRecords('uploads').filter((upload) => {
+    if (upload.owner_type !== ownerType || upload.owner_id !== ownerId) return false;
+    if (upload.status === 'uploaded') return true;
+    return upload.status === 'pending' && Date.now() - new Date(upload.created_at).getTime() < 60 * 60 * 1000;
+  }).length;
+  if (activeCount >= MAX_PHOTOS_PER_OWNER) throw new Error('upload_limit_reached');
+
+  appendRecord('uploads', {
+    id,
+    owner_type: ownerType,
+    owner_id: ownerId,
+    drive_file_id: '',
+    original_name: fileName,
+    mime_type: mimeType,
+    byte_size: byteSize,
+    status: 'pending',
+    created_at: nowIso(),
+    admin_email: adminEmail,
+  });
+  return { id, chunkSize: UPLOAD_CHUNK_BYTES };
+}
+
+function uploadWeddingChunk(request) {
+  const upload = findOwnedUpload(request);
+  if (upload.status !== 'pending') throw new Error('upload_not_found');
+  const chunkIndex = Number(request.chunkIndex);
+  const expectedChunks = Math.ceil(Number(upload.byte_size) / UPLOAD_CHUNK_BYTES);
+  const encoded = typeof request.chunkBase64 === 'string' ? request.chunkBase64 : '';
+  if (!Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= expectedChunks ||
+      !encoded || encoded.length > Math.ceil(UPLOAD_CHUNK_BYTES * 4 / 3) + 8 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) {
+    throw new Error('invalid_input');
+  }
+
+  let bytes;
+  try {
+    bytes = Utilities.base64Decode(encoded);
+  } catch (error) {
+    throw new Error('invalid_input');
+  }
+  const expectedSize = Math.min(UPLOAD_CHUNK_BYTES, Number(upload.byte_size) - chunkIndex * UPLOAD_CHUNK_BYTES);
+  if (bytes.length !== expectedSize) throw new Error('invalid_input');
+
+  const folder = getWeddingDriveFolder();
+  const chunkName = `${upload.id}.chunk.${chunkIndex}`;
+  trashNamedFiles(folder, chunkName);
+  folder.createFile(Utilities.newBlob(bytes, 'application/octet-stream', chunkName));
+  return { ok: true };
+}
+
+function finalizeWeddingUpload(request) {
+  const uploadEntry = findOwnedUploadEntry(request);
+  const upload = uploadEntry.record;
+  if (upload.status === 'uploaded' && upload.drive_file_id) return { id: upload.id, driveFileId: upload.drive_file_id };
+  if (upload.status !== 'pending') throw new Error('upload_not_found');
+
+  const expectedChunks = Math.ceil(Number(upload.byte_size) / UPLOAD_CHUNK_BYTES);
+  if (Number(request.chunkCount) !== expectedChunks) throw new Error('invalid_input');
+  const folder = getWeddingDriveFolder();
+  const bytes = new Array(Number(upload.byte_size));
+  let offset = 0;
+
+  for (let index = 0; index < expectedChunks; index++) {
+    const files = folder.getFilesByName(`${upload.id}.chunk.${index}`);
+    if (!files.hasNext()) throw new Error('upload_not_found');
+    const part = files.next().getBlob().getBytes();
+    const expectedSize = Math.min(UPLOAD_CHUNK_BYTES, Number(upload.byte_size) - offset);
+    if (part.length !== expectedSize) throw new Error('invalid_input');
+    for (let byteIndex = 0; byteIndex < part.length; byteIndex++) bytes[offset + byteIndex] = part[byteIndex];
+    offset += part.length;
+  }
+
+  if (!hasExpectedImageSignature(bytes, upload.mime_type)) throw new Error('invalid_input');
+
+  let driveFile;
+  try {
+    driveFile = folder.createFile(Utilities.newBlob(bytes, upload.mime_type, upload.original_name));
+    const scriptOwnerEmail = Session.getEffectiveUser().getEmail().trim().toLowerCase();
+    if (upload.admin_email !== scriptOwnerEmail) driveFile.addViewer(upload.admin_email);
+  } catch (error) {
+    if (driveFile) driveFile.setTrashed(true);
+    throw new Error('unavailable');
+  }
+
+  writeRowValue('uploads', uploadEntry.rowNumber, 'drive_file_id', driveFile.getId());
+  writeRowValue('uploads', uploadEntry.rowNumber, 'status', 'uploaded');
+  deleteUploadChunks(folder, upload.id, expectedChunks);
+  return { id: upload.id, driveFileId: driveFile.getId() };
+}
+
+function cancelWeddingUpload(request) {
+  const uploadEntry = findOwnedUploadEntry(request);
+  if (uploadEntry.record.status === 'pending') {
+    writeRowValue('uploads', uploadEntry.rowNumber, 'status', 'canceled');
+    const expectedChunks = Math.ceil(Number(uploadEntry.record.byte_size) / UPLOAD_CHUNK_BYTES);
+    deleteUploadChunks(getWeddingDriveFolder(), uploadEntry.record.id, expectedChunks);
+  }
+  return { ok: true };
+}
+
+function getWeddingUpload(id) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('upload_not_found');
+  }
+  const entry = findRecordWithRow('uploads', 'id', id);
+  if (!entry || entry.record.status !== 'uploaded' || !entry.record.drive_file_id) return null;
+  return { id, driveFileId: entry.record.drive_file_id };
+}
+
+function findOwnedUpload(request) {
+  return findOwnedUploadEntry(request).record;
+}
+
+function findOwnedUploadEntry(request) {
+  const uploadId = typeof request.uploadId === 'string' ? request.uploadId : '';
+  const ownerType = request.ownerType;
+  const ownerId = typeof request.ownerId === 'string' ? request.ownerId : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uploadId) ||
+      (ownerType !== 'invitation' && ownerType !== 'public_submission') ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId)) {
+    throw new Error('upload_not_found');
+  }
+  const entry = findRecordWithRow('uploads', 'id', uploadId);
+  if (!entry || entry.record.owner_type !== ownerType || entry.record.owner_id !== ownerId) throw new Error('upload_not_found');
+  return entry;
+}
+
+function getWeddingDriveFolder() {
+  const folderId = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID');
+  if (!folderId) throw new Error('unavailable');
+  try {
+    return DriveApp.getFolderById(folderId);
+  } catch (error) {
+    throw new Error('unavailable');
+  }
+}
+
+function trashNamedFiles(folder, name) {
+  const files = folder.getFilesByName(name);
+  while (files.hasNext()) files.next().setTrashed(true);
+}
+
+function deleteUploadChunks(folder, uploadId, chunkCount) {
+  for (let index = 0; index < chunkCount; index++) {
+    trashNamedFiles(folder, `${uploadId}.chunk.${index}`);
+  }
+}
+
+function hasExpectedImageSignature(bytes, mimeType) {
+  const byte = (index) => Number(bytes[index]) & 255;
+  if (mimeType === 'image/jpeg') return byte(0) === 255 && byte(1) === 216 && byte(2) === 255;
+  if (mimeType === 'image/png') return [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => byte(index) === value);
+  if (mimeType === 'image/webp') return String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  if (mimeType === 'image/heic' || mimeType === 'image/heif') {
+    const brand = String.fromCharCode(...bytes.slice(8, 12));
+    return String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp' && ['heic', 'heix', 'hevc', 'heif', 'heis', 'heim', 'hevs', 'mif1', 'msf1'].includes(brand);
+  }
+  return false;
 }
 
 function healthReport() {

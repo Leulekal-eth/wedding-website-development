@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createClient } from '@/lib/supabase/server'
+import { auth } from '@/auth'
 
 export function isSameOriginRequest(request: Request) {
   const origin = request.headers.get('origin')
@@ -16,13 +16,12 @@ export function isSameOriginRequest(request: Request) {
 }
 
 export async function getWeddingAdminUser() {
-  const allowedEmail = process.env.WEDDING_ADMIN_EMAIL?.trim().toLowerCase()
+  const allowedEmail = process.env.GOOGLE_ADMIN_EMAIL?.trim().toLowerCase()
   if (!allowedEmail) return null
 
-  const supabase = await createClient()
-  const { data, error } = await supabase.auth.getUser()
-  const email = data.user?.email?.trim().toLowerCase()
+  const session = await auth()
+  const email = session?.user?.email?.trim().toLowerCase()
 
-  if (error || !email || email !== allowedEmail) return null
-  return data.user
+  if (!email || email !== allowedEmail) return null
+  return session?.user ?? null
 }
