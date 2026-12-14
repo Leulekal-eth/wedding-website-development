@@ -37,8 +37,9 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Please include a brief reason for declining.' }, 400)
   }
 
+  let saved: { id: string; replyId?: string; response?: string; createdAt?: string } | null
   try {
-    await callGuestSheet('submitHouseholdRsvp', {
+    saved = await callGuestSheet('submitHouseholdRsvp', {
       tokenHash: hashInvitationToken(token),
       guestName: guestName.trim(),
       response: reply,
@@ -47,13 +48,19 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     if (error instanceof GuestSheetError && error.code === 'invitation_unavailable') {
-      return json({ error: 'This household invitation has already been used or is no longer valid.' }, 409)
+      return json({ ok: false, code: 'already_replied', error: 'This household invitation has already been used or is no longer valid.' }, 409)
     }
     if (error instanceof GuestSheetError && error.code === 'invalid_input') {
-      return json({ error: 'Please review the reply and try again.' }, 400)
+      return json({ ok: false, code: 'invalid_input', error: 'Please review the reply and try again.' }, 400)
     }
-    return json({ error: 'Your reply could not be saved. Please try again.' }, 500)
+    if (!(error instanceof GuestSheetError)) console.error('[rsvp] unexpected error:', error)
+    const code = error instanceof GuestSheetError ? error.code : 'unavailable'
+    return json({
+      ok: false,
+      code: code === 'misconfigured' || code === 'unauthorized' ? 'server_misconfigured' : code === 'busy' ? 'busy' : 'sheet_unavailable',
+      error: 'Your reply could not be saved. Please try again.',
+    }, code === 'busy' ? 503 : 502)
   }
 
-  return json({ ok: true }, 201)
+  return json({ ok: true, submission: saved }, 201)
 }

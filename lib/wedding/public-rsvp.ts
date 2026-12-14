@@ -4,8 +4,14 @@ import { cookies } from 'next/headers'
 import { callGuestSheet } from '@/lib/wedding/guest-sheet'
 import { hashInvitationToken, isInvitationTokenFormat } from '@/lib/wedding/tokens'
 
+export type PublicSubmissionRecord = {
+  id: string
+  response: 'accept' | 'decline' | null
+  createdAt: string | null
+}
+
 export function findPublicSubmission(tokenHash: string) {
-  return callGuestSheet<{ id: string } | null>('getPublicSubmission', { tokenHash })
+  return callGuestSheet<PublicSubmissionRecord | null>('getPublicSubmission', { tokenHash })
 }
 
 export async function getPublicRSVPSubmissionId() {
