@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDownToLine, Check, Copy, ExternalLink, Link2, LogOut, Plus, ShieldCheck, X } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { signOut as authSignOut } from 'next-auth/react'
 
 type RSVPRecord = {
   id: string
@@ -134,9 +134,7 @@ export function AdminDashboard({ adminEmail, invitations, publicSubmissions, upl
   }
 
   async function signOut() {
-    await createClient().auth.signOut()
-    router.replace('/admin')
-    router.refresh()
+    await authSignOut({ redirectTo: '/admin' })
   }
 
   return (

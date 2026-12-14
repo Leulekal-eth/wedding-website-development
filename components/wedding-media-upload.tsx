@@ -2,11 +2,19 @@
 
 import { useState, type FormEvent, type ChangeEvent } from 'react'
 import { Check, FileImage, UploadCloud } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
-import { CEREMONY_PHOTO_TYPES, MAX_PHOTOS_PER_INVITATION, MAX_UPLOAD_BYTES } from '@/lib/wedding/constants'
+import { CEREMONY_PHOTO_TYPES, MAX_PHOTOS_PER_INVITATION, MAX_UPLOAD_BYTES, UPLOAD_CHUNK_BYTES } from '@/lib/wedding/constants'
 
 function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = ''
+  const blockSize = 0x8000
+  for (let offset = 0; offset < bytes.length; offset += blockSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + blockSize))
+  }
+  return window.btoa(binary)
 }
 
 export function WeddingMediaUpload({ disabled = false }: { disabled?: boolean }) {
@@ -40,7 +48,6 @@ export function WeddingMediaUpload({ disabled = false }: { disabled?: boolean })
     setError('')
     let completed = 0
     const failures: string[] = []
-    const supabase = createClient()
 
     for (const file of files) {
       let uploadId: string | null = null
@@ -54,20 +61,29 @@ export function WeddingMediaUpload({ disabled = false }: { disabled?: boolean })
         })
         const signed = await signResponse.json().catch(() => ({}))
         if (!signResponse.ok) throw new Error(signed.error ?? 'A secure upload could not be prepared.')
-        if (typeof signed.uploadId !== 'string' || typeof signed.path !== 'string' || typeof signed.token !== 'string') {
+        if (typeof signed.uploadId !== 'string' || signed.chunkSize !== UPLOAD_CHUNK_BYTES) {
           throw new Error('A secure upload could not be prepared.')
         }
         uploadId = signed.uploadId
 
-        const { error: uploadError } = await supabase.storage
-          .from('wedding-media')
-          .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type, upsert: false })
-        if (uploadError) throw new Error('This photo could not be uploaded. Please try again.')
+        const chunkCount = Math.ceil(file.size / signed.chunkSize)
+        for (let chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++) {
+          const start = chunkIndex * signed.chunkSize
+          const bytes = new Uint8Array(await file.slice(start, start + signed.chunkSize).arrayBuffer())
+          const chunkResponse = await fetch('/api/uploads/chunk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uploadId, chunkIndex, chunkBase64: bytesToBase64(bytes) }),
+          })
+          const storedChunk = await chunkResponse.json().catch(() => ({}))
+          if (!chunkResponse.ok) throw new Error(storedChunk.error ?? 'This photo could not be uploaded. Please retry.')
+          setMessage(`Uploading ${file.name} · ${chunkIndex + 1} of ${chunkCount}`)
+        }
 
         const completeResponse = await fetch('/api/uploads/complete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ uploadId }),
+          body: JSON.stringify({ uploadId, chunkCount }),
         })
         const completedUpload = await completeResponse.json().catch(() => ({}))
         if (!completeResponse.ok) throw new Error(completedUpload.error ?? 'The uploaded photo could not be finalized.')

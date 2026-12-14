@@ -1,6 +1,6 @@
 import 'server-only'
 
-const KNOWN_ERROR_CODES = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized'] as const
+const KNOWN_ERROR_CODES = ['invitation_unavailable', 'duplicate', 'invalid_input', 'unauthorized', 'upload_limit_reached', 'upload_not_found'] as const
 
 export type GuestSheetErrorCode = (typeof KNOWN_ERROR_CODES)[number] | 'unavailable'
 
@@ -16,6 +16,7 @@ export class GuestSheetError extends Error {
 export type GuestSheetSnapshot = {
   invitations: unknown[]
   publicSubmissions: unknown[]
+  uploads: unknown[]
 }
 
 function toErrorCode(value: unknown): GuestSheetErrorCode {
